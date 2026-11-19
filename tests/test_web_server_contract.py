@@ -821,9 +821,21 @@ class WebServerContractTest(unittest.TestCase):
         self.assertEqual(resp.status, 200)
         self.assert_content_type(resp, "text/html")
         self.assertIn("SkillOpt：自我进化代理技能的执行策略", html)
-        self.assertIn(f'href="/view/{SAMPLE_DETAIL_ID}"', html)
+        entry = web_server.get_paper_entry(SAMPLE_MODE, SAMPLE_KEY, SAMPLE_DETAIL_ID)
+        if web_server.paper_pdf_state(entry, aid=SAMPLE_DETAIL_ID)["has_pdf"]:
+            self.assertIn(f'href="/view/{SAMPLE_DETAIL_ID}"', html)
+        else:
+            self.assertNotIn(f'href="/view/{SAMPLE_DETAIL_ID}"', html)
         self.assertIn(f'href="https://arxiv.org/pdf/{SAMPLE_DETAIL_ID}"', html)
         self.assertIn(f'href="https://arxiv.org/abs/{SAMPLE_DETAIL_ID}"', html)
+
+    def test_expired_pdf_is_not_displayed_as_failed_or_published(self):
+        with mock.patch.object(web_server, "_read_paper_store", return_value={"pdf_status": "expired"}), \
+             mock.patch.object(web_server, "_paper_pdf_exists", return_value=True):
+            state = web_server.paper_pdf_state({"arxiv_id": "2601.00001", "title_zh": "旧论文", "pdf_status": "ok"})
+        self.assertFalse(state["has_pdf"])
+        self.assertFalse(state["pdf_failed"])
+        self.assertEqual(state["pdf_status"], "expired")
 
     @unittest.skipUnless(
         _sample_pdf_is_publishable(),
@@ -1179,6 +1191,9 @@ class WebServerContractTest(unittest.TestCase):
         self.assertIn("Lens：重新思考基础文本到图像模型的训练效率", html)
         if _sample_pdf_is_publishable():
             self.assertIn(f'href="/view/{SAMPLE_VIEW_ID}"', html)
+        elif web_server._read_paper_store(SAMPLE_VIEW_ID).get("pdf_status") == "expired":
+            self.assertNotIn(f'href="/view/{SAMPLE_VIEW_ID}"', html)
+            self.assertNotIn("全文PDF转换失败", html)
         else:
             self.assertIn("全文PDF转换失败", html)
 

@@ -276,7 +276,7 @@ fallback 编译还会处理部分模板兼容问题：为旧模板补 `fontaweso
 `scripts/cleanup_docker_cache.sh` 与 `scripts/restart_translation_container.sh` 复用全文翻译全局锁；锁繁忙时维护任务直接记录 `SKIP`，不会删除活跃 workfolder 或重启正在工作的容器。Docker 缓存每天清理：常规保留 3 天，磁盘达到 90% 或可用空间低于 2GB 时切换为保留 1 天。`arxiv_cache` 按论文目录回收，`default_user/shared`、`downloadzone` 和 `admin` 按文件年龄回收，避免一个近期文件阻止整个目录内的旧 zip 被删除。清理后仍达到 95% 或可用空间仍低于 2GB 时任务返回非零，并通过服务器已有 Gmail SMTP 配置发送告警；高水位自动恢复也会发送通知。可用 `PAPER_TRANS_CACHE_RETENTION_DAYS`、`PAPER_TRANS_EMERGENCY_RETENTION_DAYS`、`PAPER_TRANS_DISK_HIGH_WATERMARK`、`PAPER_TRANS_DISK_CRITICAL_WATERMARK` 和 `PAPER_TRANS_MIN_FREE_MB` 调整阈值。
 
 `scripts/weekly_cleanup.sh` 通过
-`scripts/cleanup_orphan_artifacts.py --apply` 清理孤立 PDF、失败诊断
+`scripts/cleanup_orphan_artifacts.py --skip-pdf --apply` 清理孤立失败诊断
 sidecar 和 failed TeX；helper 会递归扫描 daily、weekly、monthly、manual
 和 topic 的全部 `index.json`。topic 使用
 `data/topic/<slug>/<date>/index.json` 两层目录，维护清理脚本时不能退回只
@@ -287,8 +287,25 @@ sidecar 和 failed TeX；helper 会递归扫描 daily、weekly、monthly、manua
 必须显式传 `--apply` 才删除。任一索引损坏、读取失败或锁超时时，本轮孤立
 对象清理会 fail closed 并记为失败；pip、journal、日志、临时文件、孤立
 对象、Cursor 或 pagecache 任一步失败，脚本会尝试完其余安全步骤后以非零
-退出，cron 不会再记录“伪成功”。该任务安排在周日 08:00，晚于周日 02:00 的
+退出，cron 不会再记录“伪成功”。该任务由周日 06:00 maintenance 调用，晚于周日 02:00 的
 weekly 抓取与全模式 repair。
+
+### PDF 保留策略
+
+每天 06:00 的既有 maintenance 首先清理 PDF：所有收藏夹中的论文、手动索引或
+手动提交记录中的论文永久保留；其他论文保留最近三个自然月（含截止日）。
+以 paper store 的 `submitted` 为准，缺精确日期时按 arXiv 编号的月份末日保守判断；
+无法判断则保留。收藏/手动记录或索引损坏时停止清理。
+仅删除 `data/papers/<id>_zh.pdf`，保留摘要、元数据、索引、TeX 和恢复账本；
+共享 store 与所有索引同步为 `pdf_status=expired`，不会被当作失败 PDF 自动重建。
+收藏与手动记录的写入、发布索引和 PDF 清理使用对应资源锁，防止并发误删。
+
+```bash
+workspace-ctl paper maintenance --pdf-retention-only --dry-run
+workspace-ctl paper maintenance --pdf-retention-only
+```
+
+周日孤立对象清理使用 `--skip-pdf`，PDF 仅由上述保留策略负责。
 
 ### Web 服务
 
@@ -548,7 +565,7 @@ Environment=GPT_ACADEMIC_CONTAINER=gpt-academic-latex-slim
 不要手工复制多组 post/retry/cleanup cron。运行
 `workspace-ctl paper cron-install` 安装单一 managed block：4 个抓取入口、恰好
 1 个周日 02:00 当前周修复入口，以及 1 个每天 06:00 maintenance 入口。
-`scripts/run_maintenance.py` 顺序协调缓存水位清理、空闲重启、全模式两日 post、
+`scripts/run_maintenance.py` 顺序协调 PDF 保留策略、缓存水位清理、空闲重启、全模式两日 post、
 全模式七日 PDF retry；每月 28 日追加 60 日 monthly 修复，周日追加宿主清理。
 各步骤独立报错并继续安全步骤，cron 不再承载业务分支。
 

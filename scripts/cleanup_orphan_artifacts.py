@@ -15,11 +15,14 @@ import re
 import stat
 import sys
 import time
+import calendar
+import datetime as dt
 from collections import Counter, defaultdict
 
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
+from paperhub.json_io import write_json_atomic
 
 from paperhub.publication_lock import (  # noqa: E402
     LOCK_EXCLUSIVE,
@@ -83,6 +86,8 @@ def _discover_artifacts(project_root, *, grace_seconds, now):
     recent = Counter()
     for kind, relative_dir, filename_re in ARTIFACT_SPECS:
         directory = os.path.join(project_root, *relative_dir)
+        if os.path.islink(directory):
+            raise CleanupSafetyError(f"symbolic-link artifact directory: {directory}")
         if not os.path.isdir(directory):
             continue
         for filename in sorted(os.listdir(directory)):
@@ -102,7 +107,7 @@ def _discover_artifacts(project_root, *, grace_seconds, now):
     return dict(grouped), recent
 
 
-def _scan_references(data_dir):
+def _scan_references(data_dir, indexes=None):
     """Strictly scan all indexes; any ambiguity blocks the entire deletion."""
     referenced_ids = set()
     errors = []
@@ -163,6 +168,8 @@ def _scan_references(data_dir):
                             f"paper #{position} has no arxiv_id"
                         )
                     referenced_ids.add(arxiv_id)
+                if indexes is not None:
+                    indexes.append((mode, index_path, payload))
             except (OSError, TypeError, ValueError) as exc:
                 errors.append(f"{index_path}: {exc}")
         errors.extend(
@@ -178,6 +185,64 @@ def _chunks(values, size):
         yield values[start:start + size]
 
 
+def _read_object(path, *, required=False):
+    if not os.path.lexists(path) and not required:
+        return {}
+    if not _regular_file_stat(path):
+        raise CleanupSafetyError(f"not a regular collection file: {path}")
+    try:
+        with open(path, encoding="utf-8") as handle:
+            value = json.load(handle)
+        if not isinstance(value, dict):
+            raise ValueError("expected object")
+        return value
+    except (OSError, ValueError) as exc:
+        raise CleanupSafetyError(f"{path}: {exc}") from exc
+
+
+def _protected_ids(data_dir, indexes, *, required=False):
+    bookmarks = _read_object(os.path.join(data_dir, "bookmarks.json"), required=required)
+    jobs = _read_object(os.path.join(data_dir, "manual", "jobs.json"), required=required)
+    protected = set(jobs)
+    if required and "lists" not in bookmarks:
+        raise CleanupSafetyError("bookmark lists field is missing")
+    lists = bookmarks.get("lists", {})
+    if not isinstance(lists, dict):
+        raise CleanupSafetyError("invalid bookmark lists")
+    collections = list(lists.values()) + [p for mode, _, p in indexes if mode == "manual"]
+    for collection in collections:
+        if not isinstance(collection, dict) or not isinstance(collection.get("papers"), list):
+            raise CleanupSafetyError("invalid protected paper collection")
+        for paper in collection["papers"]:
+            if not isinstance(paper, dict) or not paper.get("arxiv_id"):
+                raise CleanupSafetyError("invalid protected paper ID")
+            protected.add(paper["arxiv_id"])
+    return protected
+
+
+def retention_cutoff(today):
+    month = today.year * 12 + today.month - 1 - 3
+    year, month = divmod(month, 12)
+    month += 1
+    return dt.date(year, month, min(today.day, calendar.monthrange(year, month)[1]))
+
+
+def paper_date_upper_bound(arxiv_id, store):
+    value = str(store.get("submitted", ""))
+    for date_format, text in (("%Y-%m-%d", value[:10]), ("%d %b %Y", value)):
+        try:
+            return dt.datetime.strptime(text, date_format).date()
+        except ValueError:
+            pass
+    # arXiv YYMM is publication identity, not filesystem creation time.
+    # Use month end so an unknown day at the retention boundary is kept.
+    try:
+        year, month = 2000 + int(arxiv_id[:2]), int(arxiv_id[2:4])
+        return dt.date(year, month, calendar.monthrange(year, month)[1])
+    except (ValueError, IndexError):
+        return None
+
+
 def cleanup_orphan_artifacts(
     project_root,
     *,
@@ -185,6 +250,8 @@ def cleanup_orphan_artifacts(
     dry_run=True,
     now=None,
     lock_timeout=60.0,
+    pdf_retention=False,
+    skip_pdf=False,
 ):
     """Return cleanup statistics after a locked reference recheck.
 
@@ -201,6 +268,14 @@ def cleanup_orphan_artifacts(
         grace_seconds=grace_seconds,
         now=now,
     )
+    if pdf_retention:
+        candidates = {aid: [a for a in artifacts if a["kind"] == "pdf"]
+                      for aid, artifacts in candidates.items()}
+        candidates = {aid: items for aid, items in candidates.items() if items}
+    elif skip_pdf:
+        candidates = {aid: [a for a in items if a["kind"] != "pdf"]
+                      for aid, items in candidates.items()}
+        candidates = {aid: items for aid, items in candidates.items() if items}
     result = {
         "status": "ok",
         "dry_run": bool(dry_run),
@@ -225,13 +300,20 @@ def cleanup_orphan_artifacts(
         lock_dir=paths["locks"],
         exclusive=True,
         timeout=lock_timeout,
-    ):
-        _, preflight_errors = _scan_references(paths["data"])
+    ), PublicationLock([
+        (os.path.join(paths["locks"], "bookmarks.lock"), LOCK_EXCLUSIVE),
+        (os.path.join(paths["locks"], "manual-jobs.lock"), LOCK_EXCLUSIVE),
+    ], timeout=lock_timeout):
+        indexes = []
+        _, preflight_errors = _scan_references(paths["data"], indexes)
         if preflight_errors:
             raise CleanupSafetyError(
                 f"{len(preflight_errors)} 个 index.json 读取失败，"
                 f"本轮不清理孤立对象；首个错误={preflight_errors[0]}"
             )
+        protected = _protected_ids(paths["data"], indexes, required=pdf_retention)
+        cutoff = retention_cutoff(dt.datetime.fromtimestamp(now).date())
+        result["retention_cutoff"] = cutoff.isoformat() if pdf_retention else None
 
         for arxiv_ids in _chunks(
             sorted(candidates),
@@ -256,13 +338,20 @@ def cleanup_orphan_artifacts(
 
                 for arxiv_id in arxiv_ids:
                     is_referenced = arxiv_id in referenced_ids
+                    store_path = os.path.join(paths["data"], "papers", arxiv_id + ".json")
+                    store = _read_object(store_path) if pdf_retention else {}
+                    submitted = paper_date_upper_bound(arxiv_id, store)
                     for artifact in candidates[arxiv_id]:
                         kind = artifact["kind"]
                         path = artifact["path"]
                         current = _regular_file_stat(path)
                         if current is None:
                             continue
-                        if is_referenced:
+                        keep = arxiv_id in protected or (
+                            (submitted is None or submitted >= cutoff)
+                            if pdf_retention else is_referenced
+                        )
+                        if keep:
                             result["kept_referenced"][kind] += 1
                             continue
                         if now - current.st_mtime < grace_seconds:
@@ -273,6 +362,20 @@ def cleanup_orphan_artifacts(
                         result["paths"].append(path)
                         if dry_run:
                             continue
+                        if pdf_retention:
+                            # Publish expiry before unlink: interrupted runs remain
+                            # retryable cleanup, never a missing-success PDF.
+                            if store:
+                                store["pdf_status"] = "expired"
+                                write_json_atomic(store_path, store)
+                            for _, index_path, payload in indexes:
+                                changed = False
+                                for paper in payload["papers"]:
+                                    if paper.get("arxiv_id") == arxiv_id:
+                                        paper["pdf_status"] = "expired"
+                                        changed = True
+                                if changed:
+                                    write_json_atomic(index_path, payload)
                         os.unlink(path)
                         result["removed"][kind] += 1
                         result["freed_bytes"] += current.st_size
@@ -327,6 +430,10 @@ def main(argv=None):
         help="实际删除；未指定时仅 dry-run",
     )
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--pdf-retention", action="store_true",
+                        help="仅清理三个月前且未收藏/手动提交的 PDF；保留元数据和 TeX")
+    parser.add_argument("--skip-pdf", action="store_true",
+                        help="孤立对象清理不处理 PDF，由保留策略统一负责")
     args = parser.parse_args(argv)
     if args.grace_days < 0:
         parser.error("--grace-days 不能为负数")
@@ -339,6 +446,8 @@ def main(argv=None):
             grace_seconds=args.grace_days * 24 * 60 * 60,
             dry_run=not args.apply,
             lock_timeout=args.lock_timeout,
+            pdf_retention=args.pdf_retention,
+            skip_pdf=args.skip_pdf,
         )
     except (CleanupSafetyError, PublicationBusyError) as exc:
         print(f"SKIP: {exc}")

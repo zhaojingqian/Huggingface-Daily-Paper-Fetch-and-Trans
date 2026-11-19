@@ -1,4 +1,5 @@
 import json
+import datetime as dt
 import os
 from pathlib import Path
 import subprocess
@@ -21,6 +22,60 @@ HELPER = ROOT / "scripts" / "cleanup_orphan_artifacts.py"
 
 
 class CleanupOrphanArtifactsTest(unittest.TestCase):
+    def test_calendar_month_boundary_and_unknown_day(self):
+        self.assertEqual(cleanup.retention_cutoff(dt.date(2026, 5, 31)), dt.date(2026, 2, 28))
+        self.assertEqual(cleanup.paper_date_upper_bound('2608.00001', {}), dt.date(2026, 8, 31))
+        self.assertEqual(cleanup.paper_date_upper_bound('2512.00001', {'submitted': '20 Dec 2025'}), dt.date(2025, 12, 20))
+        self.assertIsNone(cleanup.paper_date_upper_bound('2699.00001', {}))
+
+    def test_pdf_retention_preserves_collections_metadata_and_boundary(self):
+        self.now = dt.datetime(2026, 11, 19).timestamp()
+        ids = ['2601.00001', '2601.00002', '2601.00003', '2608.00004', '2601.00005']
+        index = self._write_index(ids)
+        self._write_index([ids[2]], mode='manual')
+        (self.root / 'data/bookmarks.json').write_text(json.dumps({'lists': {'a': {'papers': [{'arxiv_id': ids[1]}]}}}))
+        (self.root / 'data/manual/jobs.json').write_text(json.dumps({ids[4]: {'status': 'done'}}))
+        for aid in ids:
+            self._artifact(f'data/papers/{aid}_zh.pdf')
+            submitted = '2026-08-19' if aid == ids[3] else '2026-01-01'
+            self._artifact(f'data/papers/{aid}.json', content=json.dumps({'submitted': submitted, 'pdf_status': 'ok', 'title': 'kept'}).encode())
+        tex = self._artifact(f'data/tex_backup/{ids[0]}_merge_translate_zh.tex')
+        preview = cleanup.cleanup_orphan_artifacts(self.root, pdf_retention=True, now=self.now, grace_seconds=0)
+        self.assertEqual(preview['would_remove']['pdf'], 1)
+        result = cleanup.cleanup_orphan_artifacts(self.root, pdf_retention=True, now=self.now, grace_seconds=0, dry_run=False)
+        self.assertEqual(result['removed']['pdf'], 1)
+        self.assertFalse((self.root / f'data/papers/{ids[0]}_zh.pdf').exists())
+        self.assertTrue(tex.exists())
+        store = json.loads((self.root / f'data/papers/{ids[0]}.json').read_text())
+        self.assertEqual(store['pdf_status'], 'expired')
+        self.assertEqual(store['title'], 'kept')
+        self.assertEqual(json.loads(index.read_text())['papers'][0]['pdf_status'], 'expired')
+        self.assertEqual(cleanup.cleanup_orphan_artifacts(self.root, pdf_retention=True, now=self.now, grace_seconds=0)['would_remove']['pdf'], 0)
+
+    def test_retention_missing_protection_data_fails_closed(self):
+        pdf = self._artifact('data/papers/2601.00001_zh.pdf')
+        with self.assertRaises(cleanup.CleanupSafetyError):
+            cleanup.cleanup_orphan_artifacts(self.root, pdf_retention=True, now=self.now, dry_run=False)
+        self.assertTrue(pdf.exists())
+
+    def test_orphan_cleanup_keeps_bookmarks_and_can_exclude_pdfs(self):
+        pdf = self._artifact('data/papers/2601.00001_zh.pdf')
+        bookmark_file = self.root / 'data/bookmarks.json'
+        bookmark_file.write_text(json.dumps({'lists': {'a': {'papers': [{'arxiv_id': '2601.00001'}]}}}))
+        result = cleanup.cleanup_orphan_artifacts(self.root, now=self.now, dry_run=False)
+        self.assertEqual(result['removed']['pdf'], 0)
+        bookmark_file.write_text('{"lists": {}}')
+        result = cleanup.cleanup_orphan_artifacts(self.root, now=self.now, dry_run=False, skip_pdf=True)
+        self.assertEqual(result['removed']['pdf'], 0)
+        self.assertTrue(pdf.exists())
+
+    def test_malformed_bookmarks_block_deletion(self):
+        pdf = self._artifact('data/papers/2601.00001_zh.pdf')
+        (self.root / 'data/bookmarks.json').write_text('{"lists": []}')
+        with self.assertRaises(cleanup.CleanupSafetyError):
+            cleanup.cleanup_orphan_artifacts(self.root, now=self.now, dry_run=False)
+        self.assertTrue(pdf.exists())
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)

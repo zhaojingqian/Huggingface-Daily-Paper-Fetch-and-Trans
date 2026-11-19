@@ -128,6 +128,7 @@ elif ORPHAN_RESULT="$(
     "$PYTHON" "$ORPHAN_HELPER" \
         --root "$PTDIR" \
         --grace-days "$ORPHAN_GRACE_DAYS" \
+        --skip-pdf \
         --apply 2>&1
 )"; then
     ORPHAN_STATUS=0

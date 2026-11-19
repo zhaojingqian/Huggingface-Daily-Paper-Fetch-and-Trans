@@ -282,7 +282,8 @@ def _load_jobs():
 
 
 def _save_jobs(jobs):
-    write_json_atomic(SUBMIT_JOBS_FILE, jobs)
+    with PublicationLock([(os.path.join(LOCK_DIR, "manual-jobs.lock"), LOCK_EXCLUSIVE)], timeout=30):
+        write_json_atomic(SUBMIT_JOBS_FILE, jobs)
 
 
 def _update_job(arxiv_id, **kw):
@@ -479,7 +480,8 @@ def load_bookmarks():
 
 
 def save_bookmarks(data):
-    write_json_atomic(BOOKMARKS_FILE, data)
+    with PublicationLock([(os.path.join(LOCK_DIR, "bookmarks.lock"), LOCK_EXCLUSIVE)], timeout=30):
+        write_json_atomic(BOOKMARKS_FILE, data)
 
 
 # ── Paper Store 读取（唯一元数据源）────────────────────────────────────────
@@ -624,6 +626,9 @@ def paper_pdf_state(entry, pdir=None, aid=None, source_entries=None,
     )
     has_physical_pdf = bool(aid and _paper_pdf_exists(aid)) or local_pdf
     stored = _read_paper_store(aid) if aid else {}
+    if stored.get("pdf_status") == "expired":
+        return {"has_pdf": False, "pdf_failed": False, "pdf_status": "expired",
+                "publication_blocked": True, "quality_blocked": False}
     candidates = [entry, stored]
     candidates.extend(source_entries or ())
     status_blocked = any(_entry_blocks_pdf(candidate) for candidate in candidates)

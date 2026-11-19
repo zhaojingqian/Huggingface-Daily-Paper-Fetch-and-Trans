@@ -22,6 +22,8 @@ PYTHON = os.environ.get("PAPER_TRANS_PYTHON") or os.environ.get(
 def maintenance_commands(now=None, include_host_cleanup=True):
     now = now or dt.datetime.now()
     commands = [
+        [PYTHON, os.path.join(ROOT, "scripts", "cleanup_orphan_artifacts.py"),
+         "--pdf-retention", "--grace-days", "0", "--apply", "--json"],
         [os.path.join(ROOT, "scripts", "cleanup_docker_cache.sh")],
         [os.path.join(ROOT, "scripts", "restart_translation_container.sh")],
         [PYTHON, os.path.join(ROOT, "run_repair.py"), "--post", "--days", "2"],
@@ -69,12 +71,20 @@ def main():
         help="skip the Sunday host cleanup step",
     )
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--pdf-retention-only", action="store_true",
+                        help="只执行 PDF 保留策略；与 --dry-run 合用时实际预览候选文件")
     args = parser.parse_args()
 
     failures = []
-    for command in maintenance_commands(
+    commands = maintenance_commands(
         include_host_cleanup=not args.no_host_cleanup
-    ):
+    )
+    if args.pdf_retention_only:
+        command = commands[0]
+        if args.dry_run:
+            command.remove("--apply")
+        return subprocess.run(command, cwd=ROOT).returncode
+    for command in commands:
         print("[maintenance] " + " ".join(command), flush=True)
         if args.dry_run:
             continue

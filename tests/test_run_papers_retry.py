@@ -10,6 +10,19 @@ import run_papers
 
 
 class RunPapersRetryTest(unittest.TestCase):
+    def test_expired_pdf_is_not_recreated_by_retry_or_sync(self):
+        for reconcile_only in (False, True):
+            papers = [{"arxiv_id": "2601.00001", "pdf_status": "failed"}]
+            with patch("translate_full.translate_full") as translate, \
+                 patch("run_papers.paper_store.read_raw", return_value={"pdf_status": "expired"}), \
+                 patch("run_papers._pdf_quality_tainted", return_value=True), \
+                 patch("run_papers.read_json", return_value={}), \
+                 patch("run_papers._pdf_store_hit", return_value=False):
+                result = run_papers.retry_failed_pdf_entries(papers, reconcile_only=reconcile_only)
+            translate.assert_not_called()
+            self.assertEqual(papers[0]["pdf_status"], "expired")
+            self.assertEqual(result["residual_ids"], [])
+
     def test_model_and_auth_failures_stop_batch(self):
         for category in ('translate.model_unavailable', 'translate.api_auth'):
             with self.subTest(category=category):

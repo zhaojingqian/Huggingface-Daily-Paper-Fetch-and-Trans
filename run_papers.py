@@ -571,6 +571,12 @@ def retry_failed_pdf_entries(papers, label="[retry-pdf]", processed_ids=None, re
         stored_status = (
             stored.get("pdf_status") if isinstance(stored, dict) else None
         )
+        if stored_status == "expired":
+            # Retention is intentional absence, not a translation failure.
+            if status != "expired":
+                slim["pdf_status"] = "expired"
+                changed = True
+            continue
         if stored_status == "failed" and status != "failed":
             # The paper store is shared across modes and is the durable source
             # of failure truth.  Older slim indexes may predate pdf_status or

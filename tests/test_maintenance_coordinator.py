@@ -35,6 +35,7 @@ class MaintenanceCoordinatorTests(unittest.TestCase):
     def test_daily_cycle_consolidates_all_mode_repair(self):
         commands = maintenance_commands(dt.datetime(2026, 8, 11))
         joined = [" ".join(command) for command in commands]
+        self.assertIn("--pdf-retention --grace-days 0 --apply", joined[0])
         self.assertEqual(sum("run_repair.py --post --days 2" in item for item in joined), 1)
         self.assertEqual(sum("run_repair.py --retry-pdf --days 7" in item for item in joined), 1)
         self.assertFalse(any("weekly_cleanup.sh" in item for item in joined))
