@@ -182,7 +182,7 @@ PATCH_CATALOG: Dict[str, Dict[str, object]] = {
             "patch_missing_custom_macro_definitions",
             "reuse_package_definitions_for_cjk_delimiters",
             "keep_enumitem_as_standard_list_owner",
-            "repair_common_text_command_typos",
+            "repair_common_text_command_typos",  # also escaped literal e.g.; preserves owned macros
             "repair_malformed_proof_headings",
             "remove_fontspec_noop_overrides",
             "recognize_zero_argument_primitive_definitions",

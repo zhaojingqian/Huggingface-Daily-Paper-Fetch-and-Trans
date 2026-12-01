@@ -4833,7 +4833,13 @@ def repair_common_text_command_typos(
         total += 1
         return r"\text" + match.group("suffix")
 
-    return COMMON_TEXT_COMMAND_TYPO_RE.sub(replace, text or ""), total
+    result = COMMON_TEXT_COMMAND_TYPO_RE.sub(replace, text or "")
+    # A stray escape before the literal abbreviation creates an undefined
+    # command, not a macro invocation. Preserve an explicitly owned \e.
+    if "e" not in defined:
+        result, count = re.subn(r"(?<!\\)\\e\.g\.(?=\\?\s|[，,）)]|$)", "e.g.", result)
+        total += count
+    return result, total
 
 
 def repair_malformed_proof_headings(text: str) -> Tuple[str, int]:

@@ -2428,6 +2428,15 @@ Language: Chinese
         self.assertEqual(count, 1)
         self.assertIn(r"\begin{proof}[Proof of \ref{lem:x}]", fixed)
 
+    def test_escaped_example_abbreviation_preserves_owned_macros(self):
+        value = r"（\e.g.\ 一个问题）"
+        fixed = r"（e.g.\ 一个问题）"
+        self.assertEqual(filters.repair_common_text_command_typos(value), (fixed, 1))
+        self.assertEqual(filters.repair_common_text_command_typos(fixed), (fixed, 0))
+        self.assertEqual(filters.repair_common_text_command_typos(value, {"e"}), (value, 0))
+        other = r"\\e.g. text \example{x} \e.g.foo"
+        self.assertEqual(filters.repair_common_text_command_typos(other), (other, 0))
+
     def test_builtin_layout_ascii_glue_preserves_real_or_ambiguous_commands(self):
         text = (
             r"\newcommand{\parFrom}{custom}" "\n"
