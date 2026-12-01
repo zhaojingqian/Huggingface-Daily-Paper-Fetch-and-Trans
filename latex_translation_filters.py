@@ -561,9 +561,10 @@ def llm_translation_response_quota_failed(text: str) -> bool:
 # replace an entire LaTeX list item.  Reject it before merge instead of trying
 # to regex-delete the already-corrupted output afterwards.
 LLM_TRANSLATION_TASK_ECHO_RE = re.compile(
-    r"(?is)(?=.*\bclassification\s*:\s*academic\s+translation\b)"
+    r"(?ism)(?:(?=.*\bclassification\s*:\s*academic\s+translation\b)"
     r"(?=.*\btask\s*:\s*english\s+to\s+chinese\b)"
     r"(?=.*\blanguage\s*:\s*chinese\b)"
+    r"|^[ \t]*不要修改任何[ \t]*LaTeX[ \t]*命令[^\n{}]{0,180}保持原样[。.!！]?[ \t]*$)"
 )
 
 _CRITICAL_LATEX_COMMAND_RE = re.compile(
@@ -1135,7 +1136,8 @@ def llm_translation_response_invalid(source: str, response: str) -> str:
         ):
             return ""
         return "protected_source_data_modified"
-    if LLM_TRANSLATION_TASK_ECHO_RE.search(value):
+    if (LLM_TRANSLATION_TASK_ECHO_RE.search(value)
+            and not LLM_TRANSLATION_TASK_ECHO_RE.search(source_value)):
         return "translation_task_echo"
 
     # Upstream's fallback for a brace-level mismatch splices the untranslated

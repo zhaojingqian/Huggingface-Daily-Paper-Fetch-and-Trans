@@ -930,6 +930,13 @@ class LatexTranslationFiltersTest(unittest.TestCase):
                     filters.is_plain_prose_line_for_rescue(protected)
                 )
 
+    def test_rejects_added_chinese_translation_instruction(self):
+        instruction = r"不要修改任何LaTeX命令，如\citep 、\emph等保持原样。"
+        self.assertEqual(filters.llm_translation_response_invalid(
+            "We train agents with verifiable rewards.", "我们用可验证奖励训练智能体。\n\n" + instruction),
+            "translation_task_echo")
+        self.assertEqual(filters.llm_translation_response_invalid(instruction, instruction), "")
+
     def test_rejects_task_echo_before_merging_prompt_box_chunk(self):
         source = r"""
 \begin{tcolorbox}[promptbox,title={Coarse CoT Template}]

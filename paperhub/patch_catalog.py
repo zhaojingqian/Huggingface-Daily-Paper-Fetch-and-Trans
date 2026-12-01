@@ -337,6 +337,7 @@ PATCH_CATALOG: Dict[str, Dict[str, object]] = {
             "protect_marked_acronym_expansions",
             "aggregate_layout_option_lists",
             "protect_command_only_latex_hooks",
+            "reject_added_translation_task_instructions",
         ),
         "source": "full_translate_driver.py / latex_translation_filters.py",
         "strategy": "retry_translation",
