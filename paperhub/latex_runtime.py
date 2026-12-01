@@ -68,7 +68,9 @@ def install_gpt_academic_patches() -> bool:
             except Exception:
                 pass
             print(f"[driver] ⚠️  pdflatex 超时（{timeout}s），已强制终止", flush=True)
-            return False
+            # False asks upstream to repeat its compile/repair loop. A timed
+            # out engine must instead unwind to the driver's bounded fallback.
+            raise TimeoutError(f"LaTeX compilation timed out after {timeout}s: {command}")
 
     toolbox.compile_latex_with_timeout = _patched_compile_with_timeout
     print(

@@ -425,6 +425,24 @@ class TranslateFullCommandTest(unittest.TestCase):
 
         self.assertIn("return process.returncode == 0", source)
 
+    def test_compile_timeout_unwinds_instead_of_repeating(self):
+        from paperhub import latex_runtime
+        import importlib
+        from types import SimpleNamespace
+        toolbox = SimpleNamespace(merge_tex_files_=mock.Mock())
+        with mock.patch.object(importlib.util, "find_spec", return_value=True), \
+             mock.patch.object(importlib, "import_module", return_value=toolbox):
+            self.assertTrue(latex_runtime.install_gpt_academic_patches())
+        process = mock.Mock(pid=123)
+        process.communicate.side_effect = [subprocess.TimeoutExpired("xelatex", 1), (b"", b"")]
+        with mock.patch.object(subprocess, "Popen", return_value=process), \
+             mock.patch.object(os, "getpgid", return_value=123), \
+             mock.patch.object(os, "killpg") as kill:
+            with self.assertRaisesRegex(TimeoutError, "LaTeX compilation timed out"):
+                toolbox.compile_latex_with_timeout("xelatex test.tex", "/tmp", timeout=1)
+        kill.assert_called_once_with(123, signal.SIGKILL)
+        self.assertEqual(process.communicate.call_count, 2)
+
     def test_translation_driver_is_lifecycle_sized(self):
         """TeX adapters and schedulers must not grow back into the driver."""
         with open(translate_full.DRIVER_SCRIPT, encoding="utf-8") as handle:
