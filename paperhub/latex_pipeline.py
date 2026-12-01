@@ -1672,12 +1672,7 @@ def patch_microtype_for_xelatex(trans_tex_path):
             text = text[:docclass.start()] + option_line + '\n' + text[docclass.start():]
             total += 1
 
-    package_re = _re.compile(r'(?m)^(\s*)\\usepackage(?:\[[^\]]*\])?\{microtype\}\s*$')
-    text, removed = package_re.subn(r'\1% paper-trans: microtype disabled for XeLaTeX', text)
-    total += removed
-
-    command_re = _re.compile(r'(?m)^(\s*)\\(?:UseMicrotypeSet|microtypesetup)\b.*$')
-    text, removed = command_re.subn(r'\1% paper-trans: microtype command disabled for XeLaTeX', text)
+    text, removed = _ltf.disable_microtype_package_loads(text)
     total += removed
 
     if total:

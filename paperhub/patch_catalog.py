@@ -190,7 +190,7 @@ PATCH_CATALOG: Dict[str, Dict[str, object]] = {
         ),
         "source": "full_translate_driver.py / latex_translation_filters.py",
         "strategy": "reuse_translation",
-        "note": "先查首个编译错误与源码：fontspec 保留字体命令所有权，删除旧空实现；零参数 def 宏沿用 CJK 边界修复。colortbl/array 使用配套包，不伪造内部宏；禁用 microtype 同时清除其配置。",
+        "note": "先查首个编译错误与源码：fontspec 保留字体命令所有权，删除旧空实现；零参数 def 宏沿用 CJK 边界修复。colortbl/array 使用配套包，不伪造内部宏；主 TeX 与本地包共用 microtype 清理，保留 hook 分组并清除嵌套配置。",
     },
     "compile.numeric_syntax": {
         "patches": (

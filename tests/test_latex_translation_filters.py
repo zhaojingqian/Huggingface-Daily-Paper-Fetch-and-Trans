@@ -2688,6 +2688,18 @@ Language: Chinese
         self.assertEqual(count, 2)
         self.assertEqual(fixed, "\\AtBeginDocument{\\relax}\n\\relax")
 
+    def test_main_tex_microtype_patch_uses_hook_safe_transform(self):
+        from paperhub.latex_pipeline import patch_microtype_for_xelatex
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'translated.tex'
+            path.write_text(r'\documentclass{article}' + '\n' +
+                            r'\AddToHook{env/thebibliography/begin}{\RaggedRight\microtypesetup{expansion=false}}')
+            self.assertGreater(patch_microtype_for_xelatex(path), 0)
+            self.assertIn(r'\AddToHook{env/thebibliography/begin}{\RaggedRight\relax}', path.read_text())
+            self.assertEqual(patch_microtype_for_xelatex(path), 0)
+
     def test_disable_microtype_loads_provides_textls_fallback(self):
         text = (
             r"\RequirePackage[tracking]{microtype}" "\n"
