@@ -2,10 +2,26 @@ import datetime as dt
 import unittest
 
 from scripts.install_paper_cron import BEGIN, END, render_crontab
-from scripts.run_maintenance import maintenance_commands
+from scripts.run_maintenance import heartbeat_command, maintenance_commands
 
 
 class MaintenanceCoordinatorTests(unittest.TestCase):
+    def test_heartbeat_install_preserve_remove_and_command(self):
+        thread = "019f5536-20f2-7440-960d-8d8e0737efde"
+        other = "0 23 * * * /usr/local/bin/workspace-ctl refresh sports\n"
+        installed = render_crontab(other, "/paper", thread)
+        self.assertIn(f"0 */4 * * * /usr/local/bin/workspace-ctl paper maintenance --heartbeat-thread {thread}", installed)
+        self.assertEqual(render_crontab(installed, "/paper"), installed)
+        removed = render_crontab(installed, "/paper", "")
+        self.assertNotIn("--heartbeat-thread", removed)
+        self.assertIn(other.strip(), removed)
+        self.assertIn("paper repair-weekly", removed)
+        command = heartbeat_command(thread)
+        self.assertEqual(command[1:4], ["queue", "--thread", thread])
+        self.assertEqual(command[-1], "--resume")
+        with self.assertRaises(ValueError):
+            heartbeat_command("invalid; command")
+
     def test_cron_replaces_legacy_paper_jobs_and_preserves_other_projects(self):
         existing = "\n".join(
             [

@@ -2,6 +2,11 @@
 
 ---
 
+## 2026-12-01 — 临时修复 heartbeat
+
+- 复用 managed cron 和 maintenance 入口，每 4 小时唤醒原 Codex 线程检查固定修复批次；不建立第二套翻译调度。
+- 安装、重装保留和撤销均由 cron-install 管理；验收清零后移除 heartbeat，不影响日常或其他项目任务。记录恢复失败，避免仅凭排队成功误报完成。
+
 ## 2026-12-01 — 主 TeX 与本地包共用编译修复
 
 - 删除主 TeX 中重复的逐行 microtype 正则，复用现有平衡参数转换；支持嵌套在 bibliography hook 中的配置，保留 hook 外层结构。

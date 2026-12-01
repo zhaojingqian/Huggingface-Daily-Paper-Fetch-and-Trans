@@ -565,6 +565,12 @@ Environment=GPT_ACADEMIC_CONTAINER=gpt-academic-latex-slim
 不要手工复制多组 post/retry/cleanup cron。运行
 `workspace-ctl paper cron-install` 安装单一 managed block：4 个抓取入口、恰好
 1 个周日 02:00 当前周修复入口，以及 1 个每天 06:00 maintenance 入口。
+临时修复跟进使用 `workspace-ctl paper cron-install --heartbeat-thread <thread-uuid>`：
+服务器本地时间每 4 小时整点通过 `codex queue --resume` 唤醒原线程，不另起翻译队列。
+普通重装 cron 保留该任务；原批次全部通过验收后由线程执行
+`workspace-ctl paper cron-install --stop-heartbeat` 撤销，其他维护任务不变。
+该唤醒依赖本机 Codex daemon 可用；排队/恢复错误见 `logs/repair-heartbeat.log`，
+不能把消息排队成功视为 PDF 修复成功。
 `scripts/run_maintenance.py` 顺序协调 PDF 保留策略、缓存水位清理、空闲重启、全模式两日 post、
 全模式七日 PDF retry；每月 28 日追加 60 日 monthly 修复，周日追加宿主清理。
 各步骤独立报错并继续安全步骤，cron 不再承载业务分支。

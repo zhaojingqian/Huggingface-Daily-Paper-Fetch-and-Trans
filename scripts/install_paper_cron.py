@@ -3,8 +3,10 @@
 
 import argparse
 import os
+import re
 import subprocess
 import sys
+import uuid
 
 
 BEGIN = "# BEGIN PAPER-TRANS MANAGED"
@@ -36,9 +38,9 @@ LEGACY_COMMENT_MARKERS = (
 )
 
 
-def managed_block(root):
+def managed_block(root, heartbeat_thread=""):
     ctl = os.environ.get("WORKSPACE_CTL", "/usr/local/bin/workspace-ctl")
-    return [
+    lines = [
         BEGIN,
         "# Acquisition only; runtime and paths are owned by workspace-ctl.",
         "0 23 * * * {ctl} paper daily >> {root}/logs/cron-daily.log 2>&1".format(
@@ -61,8 +63,14 @@ def managed_block(root):
         "0 6 * * * {ctl} paper maintenance >> {root}/logs/maintenance.log 2>&1".format(
             ctl=ctl, root=root
         ),
-        END,
     ]
+    if heartbeat_thread:
+        thread = str(uuid.UUID(heartbeat_thread))
+        lines.append(
+            f"0 */4 * * * {ctl} paper maintenance --heartbeat-thread {thread} "
+            f">> {root}/logs/repair-heartbeat.log 2>&1"
+        )
+    return lines + [END]
 
 
 def is_legacy_paper_line(line):
@@ -85,7 +93,11 @@ def is_legacy_paper_comment(line):
     )
 
 
-def render_crontab(existing, root):
+def render_crontab(existing, root, heartbeat_thread=None):
+    # Reinstalling routine cron must not silently cancel an active repair task.
+    if heartbeat_thread is None:
+        match = re.search(r"workspace-ctl paper maintenance --heartbeat-thread ([0-9a-f-]{36})", existing)
+        heartbeat_thread = match.group(1) if match else ""
     kept = []
     in_managed = False
     for line in existing.splitlines():
@@ -103,7 +115,7 @@ def render_crontab(existing, root):
         kept.append(value)
     while kept and not kept[-1]:
         kept.pop()
-    return "\n".join(kept + ["", *managed_block(root), ""])
+    return "\n".join(kept + ["", *managed_block(root, heartbeat_thread), ""])
 
 
 def main():
@@ -112,6 +124,9 @@ def main():
         "--root", default=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     )
     parser.add_argument("--dry-run", action="store_true")
+    heartbeat = parser.add_mutually_exclusive_group()
+    heartbeat.add_argument("--heartbeat-thread", type=uuid.UUID)
+    heartbeat.add_argument("--stop-heartbeat", action="store_true")
     args = parser.parse_args()
     current = subprocess.run(
         ["crontab", "-l"],
@@ -119,7 +134,10 @@ def main():
         stderr=subprocess.DEVNULL,
         universal_newlines=True,
     )
-    rendered = render_crontab(current.stdout if current.returncode == 0 else "", args.root)
+    thread = "" if args.stop_heartbeat else (
+        str(args.heartbeat_thread) if args.heartbeat_thread else None
+    )
+    rendered = render_crontab(current.stdout if current.returncode == 0 else "", args.root, thread)
     if args.dry_run:
         sys.stdout.write(rendered)
         return 0
