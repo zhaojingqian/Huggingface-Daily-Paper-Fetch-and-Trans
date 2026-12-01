@@ -4705,6 +4705,8 @@ ZERO_ARG_LAYOUT_COMMANDS = (
     "ldots",
     "cdots",
     "slash",
+    "dag",
+    "ddag",
     "par",
 )
 

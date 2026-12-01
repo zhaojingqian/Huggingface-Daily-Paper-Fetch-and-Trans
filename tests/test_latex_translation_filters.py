@@ -9,6 +9,14 @@ import latex_translation_filters as filters
 
 
 class LatexTranslationFiltersTest(unittest.TestCase):
+    def test_dagger_symbols_get_cjk_boundaries(self):
+        source = r"以\dag标注，\ddag表示另一组。"
+        fixed, count = filters.separate_builtin_layout_ascii_glue(source)
+        self.assertEqual((fixed, count), (r"以\dag 标注，\ddag 表示另一组。", 2))
+        self.assertEqual(filters.separate_builtin_layout_ascii_glue(fixed), (fixed, 0))
+        protected = r"\begin{verbatim}\dag标注\end{verbatim}" + "\n% \\dag标注\n"
+        self.assertEqual(filters.separate_builtin_layout_ascii_glue(protected), (protected, 0))
+
     def test_cjk_escape_repair_preserves_tex_row_breaks(self):
         for size in (1, 2, 3, 4):
             with self.subTest(size=size):
