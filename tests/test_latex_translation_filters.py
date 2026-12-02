@@ -9,6 +9,13 @@ import latex_translation_filters as filters
 
 
 class LatexTranslationFiltersTest(unittest.TestCase):
+    def test_lemma_reference_payload_is_not_english_prose(self):
+        self.assertFalse(filters.llm_translation_response_untranslated(
+            r'By \lemref{lem:score_stein_identities},',
+            r'根据\lemref{lem:score_stein_identities}，'))
+        source = r'The proof follows from the identity in \lemref{lem:score_stein_identities}.'
+        self.assertTrue(filters.llm_translation_response_untranslated(source, source))
+
     def test_rejects_color_definition_translation_refusal(self):
         source = r'\providecolor{Highlight}{HTML}{FBECEC}'
         response = ("I appreciate the request, but I need to clarify: the text you've "

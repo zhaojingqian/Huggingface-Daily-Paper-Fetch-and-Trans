@@ -1220,7 +1220,7 @@ CITATION_IDENTITY_RE = re.compile(
     re.IGNORECASE,
 )
 REFERENCE_PAYLOAD_COMMAND_RE = re.compile(
-    r"\\(?:label|ref|eqref|pageref|autoref|cref|Cref)\*?"
+    r"\\(?:label|ref|eqref|pageref|autoref|cref|Cref|lemref)\*?"
     r"(?:\[[^\]]*\]){0,2}\{[^{}]*\}",
     re.IGNORECASE,
 )
