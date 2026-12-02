@@ -7,6 +7,15 @@ from paperhub.latex_compile import command_sequence, run_sequence
 
 
 class BibliographyBackendTests(unittest.TestCase):
+    def test_missing_graphics_preserves_tex_resolved_paths(self):
+        from paperhub.latex_pipeline import patch_missing_graphics
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, 'merge_translate_zh.tex')
+            source = r'\includegraphics[height=#1]{#2}\includegraphics{\assetpath/image.pdf}'
+            path.write_text(source)
+            self.assertEqual(patch_missing_graphics(str(path)), 0)
+            self.assertEqual(path.read_text(), source)
+
     def test_cleanup_removes_stale_backend_control_not_sources(self):
         from paperhub.latex_pipeline import clean_latex_intermediates
         with tempfile.TemporaryDirectory() as folder:

@@ -9,6 +9,14 @@ import latex_translation_filters as filters
 
 
 class LatexTranslationFiltersTest(unittest.TestCase):
+    def test_rejects_color_definition_translation_refusal(self):
+        source = r'\providecolor{Highlight}{HTML}{FBECEC}'
+        response = ("I appreciate the request, but I need to clarify: the text you've "
+                    "provided is a LaTeX color definition command, not an academic paper section "
+                    "with content to translate.\n" + source)
+        self.assertEqual(filters.llm_translation_response_invalid(source, response), 'translation_task_echo')
+        self.assertNotEqual(filters.llm_translation_response_invalid(response, response), 'translation_task_echo')
+
     def test_translated_person_lists_measure_prefix_not_names(self):
         names = "Andrey Berezin, Andrey Evtikhov, Yulduz Fattakhova"
         for source, response in (

@@ -564,7 +564,9 @@ LLM_TRANSLATION_TASK_ECHO_RE = re.compile(
     r"(?ism)(?:(?=.*\bclassification\s*:\s*academic\s+translation\b)"
     r"(?=.*\btask\s*:\s*english\s+to\s+chinese\b)"
     r"(?=.*\blanguage\s*:\s*chinese\b)"
-    r"|^[ \t]*不要修改任何[ \t]*LaTeX[ \t]*命令[^\n{}]{0,180}保持原样[。.!！]?[ \t]*$)"
+    r"|^[ \t]*不要修改任何[ \t]*LaTeX[ \t]*命令[^\n{}]{0,180}保持原样[。.!！]?[ \t]*$"
+    r"|\bI appreciate the request, but I need to clarify:"
+    r".{0,250}\bnot an academic paper section\b)"
 )
 
 _CRITICAL_LATEX_COMMAND_RE = re.compile(

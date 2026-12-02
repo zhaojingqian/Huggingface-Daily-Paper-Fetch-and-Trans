@@ -802,6 +802,10 @@ def patch_missing_graphics(trans_tex_path):
     def replace(match):
         nonlocal total
         rel = match.group('path').strip()
+        # Macro parameters and computed paths are resolved by TeX, not by
+        # filesystem existence checks on their literal spelling.
+        if '#' in rel or '\\' in rel:
+            return match.group(0)
         candidates = [os.path.join(workfolder, rel)]
         if not os.path.splitext(rel)[1]:
             candidates.extend(os.path.join(workfolder, rel + ext) for ext in ('.pdf', '.png', '.jpg', '.jpeg', '.eps'))

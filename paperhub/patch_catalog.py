@@ -152,7 +152,7 @@ PATCH_CATALOG: Dict[str, Dict[str, object]] = {
         "patches": ("patch_missing_graphics",),
         "source": "full_translate_driver.py",
         "strategy": "reuse_translation",
-        "note": "将安全的相对图片引用替换为资源或可编译占位图。",
+        "note": "仅检查静态图片路径；含宏参数或命令的动态路径由 TeX 解析，不得当作缺图替换。",
     },
     "compile.macro_recursion": {
         "patches": (
