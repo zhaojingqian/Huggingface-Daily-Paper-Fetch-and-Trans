@@ -1,0 +1,32 @@
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+
+from paperhub.latex_compile import command_sequence, run_sequence
+
+
+class BibliographyBackendTests(unittest.TestCase):
+    def test_cleanup_removes_stale_backend_control_not_sources(self):
+        from paperhub.latex_pipeline import clean_latex_intermediates
+        with tempfile.TemporaryDirectory() as folder:
+            for suffix in ("bcf", "run.xml", "tex"):
+                Path(folder, "merge_translate_zh." + suffix).touch()
+            self.assertEqual(clean_latex_intermediates(folder), 2)
+            self.assertTrue(Path(folder, "merge_translate_zh.tex").exists())
+
+    def test_backend_follows_first_tex_pass(self):
+        for biblatex in (False, True):
+            with self.subTest(biblatex=biblatex), tempfile.TemporaryDirectory() as folder:
+                calls = []
+
+                def runner(command, **kwargs):
+                    calls.append(command)
+                    if biblatex and command[0] == "xelatex":
+                        Path(folder, "merge_translate_zh.bcf").touch()
+                    return SimpleNamespace(returncode=0, stderr=b"")
+
+                self.assertFalse(run_sequence(folder, command_sequence("xelatex", False),
+                                              None, lambda _: None, runner=runner))
+                self.assertEqual(calls[1], ["biber" if biblatex else "bibtex", "merge_translate_zh"])
+                self.assertEqual(calls[-1][0], "xdvipdfmx")

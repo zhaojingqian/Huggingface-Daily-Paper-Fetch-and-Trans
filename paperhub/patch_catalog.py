@@ -383,10 +383,10 @@ PATCH_CATALOG: Dict[str, Dict[str, object]] = {
         "note": "检测模型拒绝翻译回显，拒绝发布和半成品缓存，并重新提交失败翻译。",
     },
     "compile.latex_error": {
-        "patches": ("inspect_first_latex_error",),
-        "source": "logs/pdf_errors/<id>.log",
+        "patches": ("inspect_first_latex_error", "select_bibliography_backend"),
+        "source": "logs/pdf_errors/<id>.log / paperhub/latex_compile.py",
         "strategy": "reuse_translation",
-        "note": "以第一处 LaTeX 错误为根因，避免被后续连锁错误误导。",
+        "note": "以第一处 LaTeX 错误为根因；首轮 TeX 生成 BCF 时调用 Biber，否则使用 BibTeX。缺失参考文献源码不以空文献表绕过。",
     },
     "compile.unknown": {
         "patches": ("inspect_compile_log",),

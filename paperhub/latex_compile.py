@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import subprocess
+from pathlib import Path
 from typing import Callable, Iterable, Mapping, Optional, Sequence
 
 
 def command_sequence(engine: str, has_bbl: bool) -> list[list[str]]:
-    """Build the deterministic XeLaTeX/LuaLaTeX + BibTeX command sequence."""
+    """Build the TeX sequence; run_sequence selects the bibliography backend."""
     if engine == "xelatex":
         engine_command = [
             engine,
@@ -50,6 +51,10 @@ def run_sequence(
     is_xelatex = False
     commands = list(commands)
     for index, command in enumerate(commands):
+        # The first TeX pass owns backend selection: biblatex emits a .bcf
+        # control file for Biber, while traditional BibTeX consumes .aux.
+        if command and command[0] == "bibtex" and (Path(workfolder) / "merge_translate_zh.bcf").is_file():
+            command = ["biber", "merge_translate_zh"]
         result = runner(
             list(command),
             cwd=workfolder,

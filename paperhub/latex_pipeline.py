@@ -1267,7 +1267,7 @@ def clean_latex_intermediates(workfolder):
     """Remove stale LaTeX/BibTeX intermediates before deterministic recompiles."""
     removed = 0
     for ext in (
-        'aux', 'bbl', 'blg', 'log', 'out', 'toc', 'ptc', 'fls', 'fdb_latexmk',
+        'aux', 'bbl', 'blg', 'bcf', 'run.xml', 'log', 'out', 'toc', 'ptc', 'fls', 'fdb_latexmk',
         'lof', 'lot', 'lol', 'nav', 'snm', 'vrb', 'xdv', 'synctex.gz', 'pdf',
     ):
         path = os.path.join(workfolder, f'merge_translate_zh.{ext}')
