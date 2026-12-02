@@ -3297,6 +3297,23 @@ def llm_translation_response_untranslated(source: str, response: str) -> bool:
         return False
     source_prose = _natural_language_probe(source_value)
     response_prose = _natural_language_probe(response or "")
+    # Acknowledgement lists preserve people's names. Compare the complete
+    # ordered lists before measuring only their surrounding prose; a missing,
+    # changed or additional name must not qualify for this exception.
+    name = r"[A-Z][a-z]+(?:[-'][A-Z]?[a-z]+)*(?: [A-Z][a-z]+(?:[-'][A-Z]?[a-z]+)*){1,3}"
+    separator = r"(?:\s*[,，、;]\s*(?:(?:and|和)\s*)?|\s+(?:and|和)\s*)"
+    catalog = re.compile(rf"(?P<names>{name}(?:{separator}{name}){{2,}})[.。\s]*$")
+    source_names = catalog.search(source_prose)
+    response_names = catalog.search(response_prose)
+    if source_names and response_names:
+        if (re.findall(name, source_names.group("names"))
+                == re.findall(name, response_names.group("names"))):
+            source_prefix = source_prose[:source_names.start()]
+            response_prefix = response_prose[:response_names.start()]
+            if re.search(r"[\u4e00-\u9fff]", response_prefix):
+                if any(word[0].islower() for word in re.findall(r"[A-Za-z]+", response_prefix)):
+                    return True
+                return llm_translation_response_untranslated(source_prefix, response_prefix)
     # A mostly Chinese response can still leave a grammatical English clause
     # behind.  The historic ratio-only test missed exactly this shape; reject
     # the slot before merge so the existing serialized retry path repairs it.

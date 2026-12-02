@@ -9,6 +9,23 @@ import latex_translation_filters as filters
 
 
 class LatexTranslationFiltersTest(unittest.TestCase):
+    def test_translated_person_lists_measure_prefix_not_names(self):
+        names = "Andrey Berezin, Andrey Evtikhov, Yulduz Fattakhova"
+        for source, response in (
+            (r"\paragraph{GigaData Team:} " + names,
+             r"\paragraph{GigaData 团队:} " + names),
+            ("as well as Anton Frolov, Andrey Korystin, and Fyodor Minkin.",
+             "以及 Anton Frolov、Andrey Korystin 和 Fyodor Minkin。"),
+        ):
+            self.assertFalse(filters.llm_translation_response_untranslated(source, response))
+            self.assertTrue(filters.llm_translation_response_untranslated(source, source))
+        source = "The team evaluates our proposed method: " + names
+        response = "团队 evaluates our proposed method: " + names
+        self.assertTrue(filters.llm_translation_response_untranslated(source, response))
+        self.assertTrue(filters.llm_translation_response_untranslated(
+            r"\paragraph{GigaData Team:} " + names,
+            r"\paragraph{GigaData 团队:} " + names.replace("Yulduz", "Another")))
+
     def test_dagger_symbols_get_cjk_boundaries(self):
         source = r"以\dag标注，\ddag表示另一组。"
         fixed, count = filters.separate_builtin_layout_ascii_glue(source)
