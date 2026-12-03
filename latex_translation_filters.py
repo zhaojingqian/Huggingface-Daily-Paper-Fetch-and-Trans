@@ -1229,6 +1229,10 @@ MATH_SPAN_RE = re.compile(
     re.DOTALL,
 )
 _CATALOG_NAME_WORDS = {
+    "dbt",
+    # Canonical lowercase command/tool names, not translatable prose.
+    "qpdf", "xmllint", "jq", "sed", "gawk", "sox", "exiftool", "wkhtmltopdf",
+    "strace", "bpftrace", "iotop", "pytest", "perf",
     "audio",
     "base",
     "chat",
@@ -2517,7 +2521,7 @@ def is_benchmark_name_catalog(text: str) -> bool:
     """
     value = extract_translation_fragment(text or "").strip().rstrip(".。")
     value = re.sub(r"~?\[\s*\]", "", CITATION_COMMAND_RE.sub("", value)).strip()
-    if not value or len(value) > 500 or re.search(r"[.!?。！？:]", value):
+    if not value or len(value) > 500 or re.search(r"[!?。！？:]", value):
         return False
     value = re.sub(r"\\(?:and|ampersand)\b", ",", value, flags=re.IGNORECASE)
     value = re.sub(r",\s+(?:and|or)\s+", ", ", value, flags=re.IGNORECASE)
@@ -2551,7 +2555,7 @@ def is_benchmark_name_catalog(text: str) -> bool:
             or token.isupper()
             or (len(token) > 1 and any(char.isupper() for char in token[1:]))
             for token in tokens
-        ) or all(token[0].isupper() for token in tokens)
+        ) or all(token[0].isupper() or token in _CATALOG_NAME_WORDS for token in tokens)
 
     accepted = sum(name_like(part) for part in parts)
     return accepted == len(parts) and bool(re.search(

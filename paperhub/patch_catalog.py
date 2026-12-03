@@ -331,6 +331,7 @@ PATCH_CATALOG: Dict[str, Dict[str, object]] = {
             "preserve_citations_after_urls",
             "protect_email_href_catalogs",
             "protect_name_catalogs_with_conjunctions",
+            "recognize_dotted_product_and_lowercase_tool_catalogs",
             "exclude_lemma_reference_payload_from_language_probe",
             "measure_translated_prefix_after_exact_person_list_match",
             "protect_inline_source_directives",

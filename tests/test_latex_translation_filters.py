@@ -9,6 +9,22 @@ import latex_translation_filters as filters
 
 
 class LatexTranslationFiltersTest(unittest.TestCase):
+    def test_product_catalog_accepts_dotted_identifiers_not_sentences(self):
+        for value in (
+            'IMDb, Goodreads, Change.org, Spirit Rock, GoFundMe',
+            'Tripadvisor, TripIt, Google Maps, Booking.com, Airbnb',
+            'Apache Airflow, dbt, RabbitMQ, n8n, dbt Docs',
+            'Rscript, qpdf, Ghostscript, ImageMagick, Pandoc, Tesseract OCR, xmllint, FFmpeg, jq, sed, gawk, sox, exiftool, wkhtmltopdf',
+            'GDB, Valgrind, strace, bpftrace, iotop, FlameGraph, pytest, JUnit, Selenium, Cypress, Playwright, LLDB, perf, JMeter, k6',
+        ):
+            self.assertTrue(filters.is_benchmark_name_catalog(value))
+        for value in (
+            'We use Booking.com, then compare the results with Airbnb.',
+            'IMDb is useful. Goodreads provides ratings, Change.org is different.',
+        ):
+            self.assertFalse(filters.is_benchmark_name_catalog(value))
+            self.assertTrue(filters.llm_translation_response_untranslated(value, value))
+
     def test_lemma_reference_payload_is_not_english_prose(self):
         self.assertFalse(filters.llm_translation_response_untranslated(
             r'By \lemref{lem:score_stein_identities},',
