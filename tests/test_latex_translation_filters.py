@@ -105,6 +105,26 @@ class LatexTranslationFiltersTest(unittest.TestCase):
         self.assertEqual(filters.separate_builtin_layout_ascii_glue(r"数据集\slash或模型"),
                          (r"数据集\slash 或模型", 1))
 
+    def test_table_row_boundaries_keep_language_checks_cell_local(self):
+        source = (r"LLM judge on the final diagnosis or treatment plan & GPT-6-Luna-High \\ "
+                  r"LiveClin~\cite{bench_liveclin_2026} & CT, X-ray, MRI, Pathology, Tables & 2D, Text")
+        translated = (r"LLM 对最终诊断或治疗计划的判断 & GPT-6-Luna-High \\ "
+                      r"LiveClin~\cite{bench_liveclin_2026} & CT、X射线、MRI、病理学、表格 & 二维、文本")
+        self.assertFalse(filters.llm_translation_response_untranslated(source, translated))
+        self.assertTrue(filters.llm_translation_response_untranslated(source, source))
+        partial = translated.replace("LLM 对最终诊断或治疗计划的判断",
+                                     "LLM judge on the final diagnosis or treatment plan")
+        self.assertTrue(filters.llm_translation_response_untranslated(source, partial))
+        self.assertFalse(filters.llm_translation_response_untranslated(
+            source.replace(r"\\", r"\\[2pt]"), translated.replace(r"\\", r"\\[2pt]")))
+        source = (r"Report generation & BLEU-1--4, ROUGE-1/2/L, METEOR, RaTEScore & "
+                  r"Lexical overlap and RaTEScore entity matching & RaTE-NER-DeBERTa, BioLORD-2023-C \\ "
+                  r"CheXpert Plus~\cite{bench_chexpert_plus_2024}")
+        translated = source.replace("Report generation", "报告生成").replace(
+            "Lexical overlap and RaTEScore entity matching", "词汇重叠和 RaTEScore 实体匹配")
+        self.assertFalse(filters.llm_translation_response_untranslated(source, translated))
+        self.assertTrue(filters.llm_translation_response_untranslated(source, source))
+
     def test_empty_table_cells_are_not_failed_responses(self):
         source = r"& Fields for orthogonal Fourier data set to zero & Centered residual family $A^u$ \\\\"
         translated = r"& 正交傅里叶数据的场置零 & 中心化残差族 $A^u$ \\\\"

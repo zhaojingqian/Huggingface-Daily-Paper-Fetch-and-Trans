@@ -318,6 +318,7 @@ PATCH_CATALOG: Dict[str, Dict[str, object]] = {
     },
     "quality.translation_chunk_invalid": {
         "patches": (
+            "measure_table_cells_across_row_boundaries",
             "adaptively_subdivide_failed_structure_chunks",
             "protect_split_citation_payloads",
             "protect_structural_source_data",

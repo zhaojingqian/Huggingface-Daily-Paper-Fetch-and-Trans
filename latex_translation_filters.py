@@ -3285,9 +3285,11 @@ def llm_translation_response_untranslated(source: str, response: str) -> bool:
         return False
     # Table labels have independent language ratios. Other cells' benchmark
     # names must not dilute a correctly translated label or hide a prose echo.
-    source_cells = re.split(r"(?<!\\)&", raw_source)
-    response_cells = re.split(r"(?<!\\)&", response or "")
-    if len(source_cells) >= 3 and len(source_cells) == len(response_cells):
+    cell_boundary = r"(?<!\\)&|\\\\(?:\[[^\]]*\])?"
+    source_cells = re.split(cell_boundary, raw_source)
+    response_cells = re.split(cell_boundary, response or "")
+    if (len(re.findall(r"(?<!\\)&", raw_source)) >= 2
+            and len(source_cells) == len(response_cells)):
         return any(llm_translation_response_untranslated(a, b)
                    for a, b in zip(source_cells, response_cells) if a.strip() or b.strip())
     source_value = strip_inline_code_commands(raw_source)
