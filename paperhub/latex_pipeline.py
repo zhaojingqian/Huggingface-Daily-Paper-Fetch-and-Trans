@@ -797,6 +797,9 @@ def patch_missing_graphics(trans_tex_path):
     with open(trans_tex_path, encoding='utf-8') as f:
         text = f.read()
     pattern = _re.compile(r"\\includegraphics\*?(?P<opts>\s*\[[^\]]*\])?\s*\{(?P<path>[^{}]+)\}")
+    graphic_dirs = ['']
+    for declaration in _re.finditer(r"\\graphicspath\s*\{((?:\s*\{[^{}]*\})+\s*)\}", text):
+        graphic_dirs.extend(_re.findall(r"\{([^{}]*)\}", declaration.group(1)))
     total = 0
 
     def replace(match):
@@ -806,9 +809,11 @@ def patch_missing_graphics(trans_tex_path):
         # filesystem existence checks on their literal spelling.
         if '#' in rel or '\\' in rel:
             return match.group(0)
-        candidates = [os.path.join(workfolder, rel)]
+        candidates = [os.path.join(workfolder, directory, rel) for directory in graphic_dirs]
         if not os.path.splitext(rel)[1]:
-            candidates.extend(os.path.join(workfolder, rel + ext) for ext in ('.pdf', '.png', '.jpg', '.jpeg', '.eps'))
+            candidates.extend(os.path.join(workfolder, directory, rel + ext)
+                              for directory in graphic_dirs
+                              for ext in ('.pdf', '.png', '.jpg', '.jpeg', '.eps'))
         if any(os.path.exists(path) for path in candidates):
             return match.group(0)
         total += 1

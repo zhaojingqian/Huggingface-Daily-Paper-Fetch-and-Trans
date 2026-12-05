@@ -7,6 +7,19 @@ from paperhub.latex_compile import command_sequence, run_sequence
 
 
 class BibliographyBackendTests(unittest.TestCase):
+    def test_missing_graphics_respects_declared_search_directories(self):
+        from paperhub.latex_pipeline import patch_missing_graphics
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / 'figures').mkdir()
+            (root / 'figures' / 'plot.pdf').touch()
+            source = r'\graphicspath{{figures/}{other/}}\includegraphics{plot.pdf}\includegraphics{plot}'
+            path = root / 'merge_translate_zh.tex'
+            path.write_text(source + r'\includegraphics{absent.pdf}')
+            self.assertEqual(patch_missing_graphics(str(path)), 1)
+            self.assertEqual(path.read_text(), source + r'\fbox{\texttt{missing image}}')
+            self.assertEqual(patch_missing_graphics(str(path)), 0)
+
     def test_missing_graphics_preserves_tex_resolved_paths(self):
         from paperhub.latex_pipeline import patch_missing_graphics
         with tempfile.TemporaryDirectory() as folder:
