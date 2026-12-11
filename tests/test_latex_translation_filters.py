@@ -230,6 +230,15 @@ class LatexTranslationFiltersTest(unittest.TestCase):
         self.assertFalse(filters.mixed_untranslated_english_clauses(sql_prose))
         self.assertTrue(filters.mixed_untranslated_english_clauses(sql_prose + " This method improves the results."))
 
+    def test_table_row_spacing_does_not_open_display_math(self):
+        text = "A & $x$ " + r"\\[-1pt]" + "\n\\end{tabular}\nUntranslated prose.\n" + r"\[x +" + "\ny = 1\\]\n"
+        self.assertEqual(filters.latex_logical_lines(text), [
+            "A & $x$ " + r"\\[-1pt]" + "\n", "\\end{tabular}\n",
+            "Untranslated prose.\n", "\\[x +\ny = 1\\]\n",
+        ])
+        self.assertNotRegex(r"\\(text\\)", filters.MATH_SPAN_RE)
+        self.assertRegex(r"\(x\)", filters.MATH_SPAN_RE)
+
     def test_multiline_prose_commands_remain_whole_and_byte_preserving(self):
         math = "Before\nThe variance is $\\gamma\nV_{WM}$ divided by $1 +\nV_{WM}/V_E$.\nAfter\n"
         self.assertEqual(filters.latex_logical_lines(math),

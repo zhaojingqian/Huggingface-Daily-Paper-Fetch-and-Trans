@@ -1225,7 +1225,7 @@ REFERENCE_PAYLOAD_COMMAND_RE = re.compile(
     re.IGNORECASE,
 )
 MATH_SPAN_RE = re.compile(
-    r"\$\$.*?\$\$|\$[^$]*\$|\\\(.*?\\\)|\\\[.*?\\\]",
+    r"\$\$.*?\$\$|\$[^$]*\$|(?<!\\)\\\(.*?(?<!\\)\\\)|(?<!\\)\\\[.*?(?<!\\)\\\]",
     re.DOTALL,
 )
 _CATALOG_NAME_WORDS = {

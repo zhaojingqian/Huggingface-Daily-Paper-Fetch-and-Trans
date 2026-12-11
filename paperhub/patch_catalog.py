@@ -270,6 +270,7 @@ PATCH_CATALOG: Dict[str, Dict[str, object]] = {
     "quality.untranslated_prose": {
         "patches": (
             "split_math_adjacent_short_prose",
+            "exclude_table_row_spacing_from_math_spans",
             "split_heading_structure_units",
             "split_heading_arguments_from_body",
             "preserve_bounded_split_boundaries",
@@ -314,7 +315,7 @@ PATCH_CATALOG: Dict[str, Dict[str, object]] = {
         ),
         "source": "full_translate_driver.py / latex_translation_filters.py",
         "strategy": "retry_translation",
-        "note": "正文长度沿用共享 chunk 策略；结构门禁失败时仅细分该 slot。高覆盖 TeX 按有限批次定向重译门禁行，逐行验证质量改善；超出一批不拒绝全部修复，发布仍检查整篇。",
+        "note": "正文长度沿用共享 chunk 策略；表格换行的间距参数不是显示公式起点，不得吞并后续正文。结构门禁失败时仅细分该 slot。高覆盖 TeX 按有限批次定向重译门禁行，逐行验证质量改善；超出一批不拒绝全部修复，发布仍检查整篇。",
     },
     "quality.translation_chunk_invalid": {
         "patches": (
