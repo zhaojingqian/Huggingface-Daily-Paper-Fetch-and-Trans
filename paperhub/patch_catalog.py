@@ -271,6 +271,7 @@ PATCH_CATALOG: Dict[str, Dict[str, object]] = {
         "patches": (
             "split_math_adjacent_short_prose",
             "exclude_table_row_spacing_from_math_spans",
+            "exclude_escaped_currency_from_math_spans",
             "split_heading_structure_units",
             "split_heading_arguments_from_body",
             "preserve_bounded_split_boundaries",

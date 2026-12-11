@@ -239,6 +239,11 @@ class LatexTranslationFiltersTest(unittest.TestCase):
         self.assertNotRegex(r"\\(text\\)", filters.MATH_SPAN_RE)
         self.assertRegex(r"\(x\)", filters.MATH_SPAN_RE)
 
+    def test_escaped_currency_does_not_join_prose_as_math(self):
+        text = "Cost is \\$0.90.\nThis paragraph needs translation.\nNext costs \\$312.\n"
+        self.assertEqual(filters.latex_logical_lines(text), text.splitlines(keepends=True))
+        self.assertEqual(filters.MATH_SPAN_RE.findall(r"$x + \$2$ and \$3"), [r"$x + \$2$"])
+
     def test_multiline_prose_commands_remain_whole_and_byte_preserving(self):
         math = "Before\nThe variance is $\\gamma\nV_{WM}$ divided by $1 +\nV_{WM}/V_E$.\nAfter\n"
         self.assertEqual(filters.latex_logical_lines(math),
