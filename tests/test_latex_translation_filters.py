@@ -1398,6 +1398,16 @@ Language: Chinese
             filters.llm_translation_response_untranslated(command, command)
         )
 
+    def test_counter_assignment_sequences_are_configuration(self):
+        command = r"\setcounter{topnumber}{4}\setcounter{dbltopnumber}{4}\setcounter{totalnumber}{6}"
+        for value in (command, r"\addtocounter{page}{-1}"):
+            self.assertTrue(filters.is_latex_configuration_command_fragment(value))
+            self.assertFalse(filters.llm_translation_response_untranslated(value, value))
+        for value in (command + " This method improves the results.",
+                      r"\setcounter{page}{This is ordinary prose}"):
+            self.assertFalse(filters.is_latex_configuration_command_fragment(value))
+        self.assertTrue(filters.llm_translation_response_untranslated(command, ""))
+
     def test_command_only_hook_is_configuration_but_visible_prose_is_not(self):
         command = r"\AddToHook{para/before}[appendix-reserve]{\reservepage}"
         self.assertTrue(filters.is_latex_configuration_command_fragment(command))

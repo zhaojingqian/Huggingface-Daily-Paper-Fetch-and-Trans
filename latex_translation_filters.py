@@ -1768,6 +1768,14 @@ def is_latex_configuration_command_fragment(text: str) -> bool:
     contribute many English-looking words to a line-level heuristic.
     """
     value = extract_translation_fragment(text or "").strip()
+    # Counter assignments take two arguments, unlike key/value configuration.
+    # A complete sequence may share one splitter chunk; visible prose must
+    # remain outside this grammar.
+    if re.fullmatch(
+        r"(?:\s*\\(?:setcounter|addtocounter)\s*\{[A-Za-z@]+\}\s*\{[+-]?\d+\}\s*)+",
+        value,
+    ):
+        return True
     # fontspec declarations use a control-sequence argument between the
     # command and its font name (``\\newfontfamily\\codefont{...}[...]``),
     # so they do not fit the generic key/value command grammar below.  They
