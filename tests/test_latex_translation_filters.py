@@ -1417,6 +1417,15 @@ Language: Chinese
             self.assertFalse(filters.is_latex_configuration_command_fragment(bad))
         self.assertTrue(filters.llm_translation_response_untranslated(value, ""))
 
+    def test_colorlet_sequences_are_configuration_not_prose(self):
+        value = r"\colorlet{accRankFirst}{accModelBlue!24!white} \colorlet{accRankSecond}{accModelBlue!12!white}"
+        self.assertTrue(filters.is_latex_configuration_command_fragment(value))
+        self.assertFalse(filters.llm_translation_response_untranslated(value, value))
+        for bad in (value + " This method improves accuracy.",
+                    r"\colorlet{test}{ordinary prose}"):
+            self.assertFalse(filters.is_latex_configuration_command_fragment(bad))
+        self.assertTrue(filters.llm_translation_response_untranslated(value, ""))
+
     def test_counter_assignment_sequences_are_configuration(self):
         command = r"\setcounter{topnumber}{4}\setcounter{dbltopnumber}{4}\setcounter{totalnumber}{6}"
         for value in (command, r"\addtocounter{page}{-1}"):

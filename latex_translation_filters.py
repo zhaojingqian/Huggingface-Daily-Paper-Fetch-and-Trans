@@ -1780,6 +1780,12 @@ def is_latex_configuration_command_fragment(text: str) -> bool:
         value,
     ):
         return True
+    if re.fullmatch(
+        r"(?:\s*\\colorlet\{[A-Za-z0-9@_-]+\}"
+        r"\{[A-Za-z][A-Za-z0-9@_-]*(?:!\d+(?:\.\d+)?![A-Za-z][A-Za-z0-9@_-]*)*\}\s*)+",
+        value,
+    ):
+        return True
     # fontspec declarations use a control-sequence argument between the
     # command and its font name (``\\newfontfamily\\codefont{...}[...]``),
     # so they do not fit the generic key/value command grammar below.  They
