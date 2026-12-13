@@ -1398,6 +1398,16 @@ Language: Chinese
             filters.llm_translation_response_untranslated(command, command)
         )
 
+    def test_nocite_keys_are_structural_not_translation(self):
+        value = r"\nocite{liu-etal-2026-ips,wang-etal-2025-reasoning-enhanced,10.1145/3711896.3737195}"
+        for source in (value, r"\nocite{*}"):
+            self.assertTrue(filters.is_structural_command_data_fragment(source))
+            self.assertFalse(filters.llm_translation_response_untranslated(source, source))
+        prose = value + " This method improves the results."
+        self.assertFalse(filters.is_structural_command_data_fragment(prose))
+        self.assertTrue(filters.llm_translation_response_untranslated(prose, prose))
+        self.assertTrue(filters.llm_translation_response_untranslated(value, ""))
+
     def test_counter_assignment_sequences_are_configuration(self):
         command = r"\setcounter{topnumber}{4}\setcounter{dbltopnumber}{4}\setcounter{totalnumber}{6}"
         for value in (command, r"\addtocounter{page}{-1}"):

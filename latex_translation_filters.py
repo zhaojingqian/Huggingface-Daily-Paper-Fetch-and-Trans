@@ -2914,6 +2914,9 @@ def is_structural_command_data_fragment(text: str) -> bool:
         return False
     if _is_code_like_environment_fragment(value):
         return True
+    # nocite only selects bibliography entries; its keys are never prose.
+    if re.fullmatch(r"(?:\s*\\nocite\{[A-Za-z0-9_:./,+*\s-]+\}\s*)+", value):
+        return True
     if re.fullmatch(r"(?:\\leavevmode\s*)?\\pdfliteral\s+(?:direct\s*)?\{[^{}]*\}", value):
         return True
     if value.count(r"\colorbox") >= 3 and r"\strut" in value:

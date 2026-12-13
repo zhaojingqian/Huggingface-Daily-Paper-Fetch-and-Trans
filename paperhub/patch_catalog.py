@@ -289,6 +289,7 @@ PATCH_CATALOG: Dict[str, Dict[str, object]] = {
             "exclude_code_metadata_tikz_and_catalog_false_positives",
             "protect_http_endpoint_catalogs",
             "protect_detached_citation_key_lists",
+            "protect_nocite_bibliography_selectors",
             "protect_identifier_catalog_fragments",
             "protect_person_name_catalogs",
             "protect_contact_author_metadata",
