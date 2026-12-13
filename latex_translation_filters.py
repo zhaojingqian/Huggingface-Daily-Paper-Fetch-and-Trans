@@ -2433,6 +2433,17 @@ def is_identifier_catalog_fragment(text: str) -> bool:
     token_re = re.compile(
         r"[A-Za-z0-9][A-Za-z0-9_.+\-]*(?:/[A-Za-z0-9][A-Za-z0-9_.+\-]*)*"
     )
+    # Itemized machine configuration: every key must be explicitly namespaced
+    # or snake_case, and every value a single opaque token, never prose.
+    if value.startswith(r"\item "):
+        entries = re.split(r"\\item\s+", value)[1:]
+        pairs = [re.fullmatch(r"([A-Za-z][A-Za-z0-9_.]*):\s*(\S+)", entry.strip())
+                 for entry in entries]
+        return bool(pairs) and all(
+            pair and re.search(r"[_.]", pair.group(1))
+            and token_re.fullmatch(pair.group(2))
+            for pair in pairs
+        )
     return all(
         token_re.fullmatch(part) and re.search(r"[_/.+\-]", part)
         for part in parts

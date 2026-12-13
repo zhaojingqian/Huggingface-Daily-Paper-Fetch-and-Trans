@@ -291,7 +291,7 @@ PATCH_CATALOG: Dict[str, Dict[str, object]] = {
             "protect_http_endpoint_catalogs",
             "protect_detached_citation_key_lists",
             "protect_nocite_bibliography_selectors",
-            "protect_identifier_catalog_fragments",
+            "protect_identifier_catalog_fragments",  # Includes itemized machine key/value entries.
             "protect_person_name_catalogs",
             "protect_contact_author_metadata",
             "protect_bracketed_heading_fragments",

@@ -1525,6 +1525,15 @@ Language: Chinese
             filters.llm_translation_response_untranslated(source, source)
         )
 
+    def test_itemized_machine_configuration_is_not_prose(self):
+        value = r"\item total\_train\_epochs: 2 \item actor.path: Qwen/Qwen3-1.7B-Base"
+        self.assertTrue(filters.is_identifier_catalog_fragment(value))
+        self.assertFalse(filters.llm_translation_response_untranslated(value, value))
+        self.assertTrue(filters.llm_translation_response_untranslated(value, ""))
+        for prose in (value + " This method improves training.",
+                      r"\item result: improved", r"\item actor.path: ordinary prose"):
+            self.assertFalse(filters.is_identifier_catalog_fragment(prose))
+
     def test_detached_identifier_catalog_is_exempt_but_sentence_is_not(self):
         identifier = r"esmfold\_struct\_multi\_scale\_frame\_refinement\_v1"
         sentence = (
