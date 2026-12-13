@@ -1408,6 +1408,15 @@ Language: Chinese
         self.assertTrue(filters.llm_translation_response_untranslated(prose, prose))
         self.assertTrue(filters.llm_translation_response_untranslated(value, ""))
 
+    def test_html_color_declarations_are_configuration(self):
+        value = r"\definecolor{appendixharness}{HTML}{EEEEEE}"
+        self.assertTrue(filters.is_latex_configuration_command_fragment(value))
+        self.assertFalse(filters.llm_translation_response_untranslated(value, value))
+        for bad in (value + " This method improves the results.",
+                    r"\definecolor{test}{HTML}{ordinary prose}"):
+            self.assertFalse(filters.is_latex_configuration_command_fragment(bad))
+        self.assertTrue(filters.llm_translation_response_untranslated(value, ""))
+
     def test_counter_assignment_sequences_are_configuration(self):
         command = r"\setcounter{topnumber}{4}\setcounter{dbltopnumber}{4}\setcounter{totalnumber}{6}"
         for value in (command, r"\addtocounter{page}{-1}"):

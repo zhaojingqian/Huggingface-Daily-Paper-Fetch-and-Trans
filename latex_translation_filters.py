@@ -1126,6 +1126,9 @@ def llm_translation_response_invalid(source: str, response: str) -> str:
         if value == source_value:
             return ""
         return "protected_source_data_modified"
+    if (LLM_TRANSLATION_TASK_ECHO_RE.search(value)
+            and not LLM_TRANSLATION_TASK_ECHO_RE.search(source_value)):
+        return "translation_task_echo"
     if is_structural_command_data_fragment(source_value):
         if value == source_value:
             return ""
@@ -1138,10 +1141,6 @@ def llm_translation_response_invalid(source: str, response: str) -> str:
         ):
             return ""
         return "protected_source_data_modified"
-    if (LLM_TRANSLATION_TASK_ECHO_RE.search(value)
-            and not LLM_TRANSLATION_TASK_ECHO_RE.search(source_value)):
-        return "translation_task_echo"
-
     # Upstream's fallback for a brace-level mismatch splices the untranslated
     # source tail back into an otherwise valid Chinese response. Reject the
     # malformed slot before merge so the serialized retry can repair it.
@@ -1773,6 +1772,11 @@ def is_latex_configuration_command_fragment(text: str) -> bool:
     # remain outside this grammar.
     if re.fullmatch(
         r"(?:\s*\\(?:setcounter|addtocounter)\s*\{[A-Za-z@]+\}\s*\{[+-]?\d+\}\s*)+",
+        value,
+    ):
+        return True
+    if re.fullmatch(
+        r"(?:\s*\\(?:definecolor|providecolor)\{[A-Za-z0-9@_-]+\}\{HTML\}\{[0-9A-Fa-f]{6}\}\s*)+",
         value,
     ):
         return True
