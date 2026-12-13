@@ -7,6 +7,23 @@ from scripts.analyze_translation_chunks import analyze, analyze_tex
 
 
 class AnalyzeTranslationChunksTest(unittest.TestCase):
+    def test_front_matter_prose_without_counting_preamble_metadata(self):
+        prose = ("This untranslated abstract describes the proposed method and "
+                 "its detailed evaluation across several experimental settings.")
+        tex = (
+            r"\newcommand{\abstract}[1]{" + prose + "}\n"
+            r"\author{" + prose + "}\n"
+            "\\abstract{\n" + prose + "\n}\n"
+            r"\title{" + prose + "}\n"
+            r"\newcommand{\metadata}{" + prose + "}\n"
+            "\\begin{document}\n中文正文。\n\\end{document}\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "paper.tex"
+            path.write_text(tex, encoding="utf-8")
+            report = analyze_tex(path)
+        self.assertEqual(report["long_english_lines"], 2)
+
     def test_tex_scan_shares_chunk_metadata_eligibility(self):
         tex = (
             "\\begin{document}\n"

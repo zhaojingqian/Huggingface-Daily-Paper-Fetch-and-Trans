@@ -269,6 +269,7 @@ PATCH_CATALOG: Dict[str, Dict[str, object]] = {
     },
     "quality.untranslated_prose": {
         "patches": (
+            "measure_preamble_title_and_abstract_prose",
             "split_math_adjacent_short_prose",
             "exclude_table_row_spacing_from_math_spans",
             "exclude_escaped_currency_from_math_spans",

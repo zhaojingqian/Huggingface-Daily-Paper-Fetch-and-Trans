@@ -32,6 +32,7 @@ def analyze_tex(path) -> Dict[str, object]:
     """Measure Chinese coverage and long English prose in translated TeX."""
     text = Path(path).read_text(encoding="utf-8", errors="replace")
     in_document = False
+    front_matter_depth = 0
     # ``(environment_name, semantic_source_data)`` frames keep instance-level
     # prompt/example protection aligned with the production splitter.
     env_stack = []
@@ -61,6 +62,18 @@ def analyze_tex(path) -> Dict[str, object]:
         if r"\end{document}" in code:
             in_document = False
             continue
+        # Custom classes accept visible title/abstract arguments before the
+        # document body. Track only these direct declarations, not definitions
+        # or author/package metadata; reuse the shared escaped-brace grammar.
+        front_matter = False
+        if not in_document:
+            declaration = re.match(r"^\s*\\(?:title|abstract)\s*\{", code)
+            if front_matter_depth or declaration:
+                front_matter = True
+                argument = code[declaration.end() - 1:] if declaration else code
+                front_matter_depth = max(
+                    0, front_matter_depth + filters._unescaped_brace_balance(argument)
+                )
         begins = re.findall(r"\\begin\{([^}]+)\}", code)
         ends = re.findall(r"\\end\{([^}]+)\}", code)
         inline_source_data, inline_source_data_state = (
@@ -95,7 +108,7 @@ def analyze_tex(path) -> Dict[str, object]:
             or filters.is_translation_exempt_fragment(code)
         )
         structural = any(filters.is_tracked_env(env) for env in begins + ends)
-        if in_document and not protected and not structural:
+        if (in_document or front_matter) and not protected and not structural:
             rough = rough_text(code)
             letters = len(re.findall(r"[A-Za-z]", rough))
             cjk = len(re.findall(r"[\u4e00-\u9fff]", rough))
