@@ -67,7 +67,7 @@ def analyze_tex(path) -> Dict[str, object]:
         # or author/package metadata; reuse the shared escaped-brace grammar.
         front_matter = False
         if not in_document:
-            declaration = re.match(r"^\s*\\(?:title|abstract)\s*\{", code)
+            declaration = re.match(r"^\s*\\(?:title|abstract|abstracttext)\s*\{", code)
             if front_matter_depth or declaration:
                 front_matter = True
                 argument = code[declaration.end() - 1:] if declaration else code

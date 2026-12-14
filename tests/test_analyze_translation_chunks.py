@@ -14,6 +14,7 @@ class AnalyzeTranslationChunksTest(unittest.TestCase):
             r"\newcommand{\abstract}[1]{" + prose + "}\n"
             r"\author{" + prose + "}\n"
             "\\abstract{\n" + prose + "\n}\n"
+            "\\abstracttext{\n" + prose + "\n}\n"
             r"\title{" + prose + "}\n"
             r"\newcommand{\metadata}{" + prose + "}\n"
             "\\begin{document}\n中文正文。\n\\end{document}\n"
@@ -22,7 +23,7 @@ class AnalyzeTranslationChunksTest(unittest.TestCase):
             path = Path(tmp) / "paper.tex"
             path.write_text(tex, encoding="utf-8")
             report = analyze_tex(path)
-        self.assertEqual(report["long_english_lines"], 2)
+        self.assertEqual(report["long_english_lines"], 3)
 
     def test_tex_scan_shares_chunk_metadata_eligibility(self):
         tex = (
