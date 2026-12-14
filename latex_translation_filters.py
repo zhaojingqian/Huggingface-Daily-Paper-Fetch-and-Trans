@@ -565,6 +565,7 @@ LLM_TRANSLATION_TASK_ECHO_RE = re.compile(
     r"(?=.*\btask\s*:\s*english\s+to\s+chinese\b)"
     r"(?=.*\blanguage\s*:\s*chinese\b)"
     r"|^[ \t]*不要修改任何[ \t]*LaTeX[ \t]*命令[^\n{}]{0,180}保持原样[。.!！]?[ \t]*$"
+    r"|^[ \t]*阅读[：:]用户要求翻译[^\n]{0,180}系统提示要求翻译[^\n]{0,180}$"
     r"|\bI appreciate the request, but I need to clarify:"
     r".{0,250}\bnot an academic paper section\b)"
 )

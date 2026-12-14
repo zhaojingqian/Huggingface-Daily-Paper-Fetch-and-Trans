@@ -1019,6 +1019,13 @@ class LatexTranslationFiltersTest(unittest.TestCase):
             "translation_task_echo")
         self.assertEqual(filters.llm_translation_response_invalid(instruction, instruction), "")
 
+    def test_rejects_added_translation_task_analysis(self):
+        instruction = r"阅读：用户要求翻译一段LaTeX片段，保留\citep命令不变。系统提示要求翻译所有自然语言英文单词。"
+        self.assertEqual(filters.llm_translation_response_invalid(
+            "We collect multilingual data.", instruction + "\n\n我们收集多语言数据。"),
+            "translation_task_echo")
+        self.assertEqual(filters.llm_translation_response_invalid(instruction, instruction), "")
+
     def test_rejects_task_echo_before_merging_prompt_box_chunk(self):
         source = r"""
 \begin{tcolorbox}[promptbox,title={Coarse CoT Template}]
