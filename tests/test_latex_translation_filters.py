@@ -1587,6 +1587,14 @@ Language: Chinese
             filters.llm_translation_response_untranslated(prose, prose)
         )
 
+    def test_person_name_catalog_accepts_terminal_period_only_for_all_names(self):
+        names = r"Canmiao Fu, Chen Li, Guohui Zhang, Hubery Yin\textsuperscript{*}, Zhipeng Huang."
+        self.assertTrue(filters.is_person_name_catalog(names))
+        self.assertFalse(filters.llm_translation_response_untranslated(names, names))
+        self.assertTrue(filters.llm_translation_response_untranslated(names, ""))
+        mixed = names[:-1] + ", this method improves results."
+        self.assertFalse(filters.is_person_name_catalog(mixed))
+
     def test_person_name_catalog_accepts_natural_conjunction(self):
         source = (
             "Junliang Ye, Guocun Wang, Yansong Qu, Yang Li, "

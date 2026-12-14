@@ -2462,6 +2462,9 @@ def is_identifier_catalog_fragment(text: str) -> bool:
 def is_person_name_catalog(text: str) -> bool:
     """Recognize a standalone comma-separated author/contributor list."""
     value = extract_translation_fragment(text or "").strip()
+    terminal_period = value.endswith(".")
+    if terminal_period:
+        value = value[:-1]
     # Author blocks often carry superscript affiliations and Unicode list
     # punctuation (``、``) after the splitter detaches a footnote wrapper.
     # Remove those non-name payloads before applying the conservative name
@@ -2490,6 +2493,8 @@ def is_person_name_catalog(text: str) -> bool:
             )
         )
 
+    if terminal_period:
+        return all(name_like(part) for part in parts)
     return sum(name_like(part) for part in parts) / len(parts) >= 0.85
 
 
