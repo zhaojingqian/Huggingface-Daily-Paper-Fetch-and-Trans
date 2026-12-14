@@ -292,7 +292,7 @@ PATCH_CATALOG: Dict[str, Dict[str, object]] = {
             "protect_detached_citation_key_lists",
             "protect_nocite_bibliography_selectors",
             "protect_identifier_catalog_fragments",  # Includes itemized machine key/value entries.
-            "protect_person_name_catalogs",  # Terminal period requires every entry to be a name.
+            "protect_person_name_catalogs",  # Strict terminal-period lists; translated role labels preserve names.
             "protect_contact_author_metadata",
             "protect_bracketed_heading_fragments",
             "protect_algorithmic_pseudocode_fragments",

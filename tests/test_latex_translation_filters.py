@@ -1595,6 +1595,15 @@ Language: Chinese
         mixed = names[:-1] + ", this method improves results."
         self.assertFalse(filters.is_person_name_catalog(mixed))
 
+    def test_translated_contributor_role_preserves_name_payload(self):
+        source = r"\role{Pre-training Data}{Seungwook Han, Haolong Jia, Yingquan (Cody) Wu, \underline{Mikhail Yurochkin}}"
+        translated = source.replace("Pre-training Data", "预训练数据")
+        self.assertFalse(filters.llm_translation_response_untranslated(source, translated))
+        self.assertFalse(filters.is_translated_heading_proper_name_catalog(source, source))
+        self.assertFalse(filters.is_translated_heading_proper_name_catalog(source, translated.replace("Han", "Chen")))
+        prose = r"\role{Results}{This method improves results, ordinary prose remains, more prose follows}"
+        self.assertFalse(filters.is_translated_heading_proper_name_catalog(prose, prose.replace("Results", "结果")))
+
     def test_person_name_catalog_accepts_natural_conjunction(self):
         source = (
             "Junliang Ye, Guocun Wang, Yansong Qu, Yang Li, "

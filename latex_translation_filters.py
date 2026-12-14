@@ -1959,6 +1959,18 @@ def is_translated_heading_proper_name_catalog(
     response: str,
 ) -> bool:
     """Allow a translated short heading followed only by a proper-name list."""
+    # Contributor-role macros have a translated label and an unchanged name
+    # payload. Require exact payload preservation, not an English-word ratio.
+    role_pattern = r"\s*\\role\{([^{}]+)\}\{(.*)\}\s*"
+    source_role = re.fullmatch(role_pattern, source or "", re.DOTALL)
+    response_role = re.fullmatch(role_pattern, response or "", re.DOTALL)
+    if source_role and response_role:
+        names = re.sub(r"\\(?:underline|textbf)\{([^{}]*)\}", r"\1", source_role[2])
+        return (
+            source_role[2] == response_role[2]
+            and bool(re.fullmatch(r"[\u4e00-\u9fff\s、（）()/-]{2,40}", response_role[1]))
+            and is_person_name_catalog(names.rstrip(".") + ".")
+        )
     source_match = re.match(
         r"^\s*\\(?:section|subsection|subsubsection|paragraph|subparagraph)\*?\{[^{}]*\}\s*(?P<tail>.*)$",
         source or "",
