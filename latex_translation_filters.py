@@ -567,7 +567,9 @@ LLM_TRANSLATION_TASK_ECHO_RE = re.compile(
     r"|^[ \t]*不要修改任何[ \t]*LaTeX[ \t]*命令[^\n{}]{0,180}保持原样[。.!！]?[ \t]*$"
     r"|^[ \t]*阅读[：:]用户要求翻译[^\n]{0,180}系统提示要求翻译[^\n]{0,180}$"
     r"|\bI appreciate the request, but I need to clarify:"
-    r".{0,250}\bnot an academic paper section\b)"
+    r".{0,250}\bnot an academic paper section\b"
+    r"|\bIt looks like the paper section didn't come through;"
+    r"[^\n]{0,180}\bPlease paste the LaTeX text you want translated\b)"
 )
 
 _CRITICAL_LATEX_COMMAND_RE = re.compile(

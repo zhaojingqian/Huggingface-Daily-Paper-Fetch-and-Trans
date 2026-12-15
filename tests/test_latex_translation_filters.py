@@ -1026,6 +1026,11 @@ class LatexTranslationFiltersTest(unittest.TestCase):
             "translation_task_echo")
         self.assertEqual(filters.llm_translation_response_invalid(instruction, instruction), "")
 
+    def test_rejects_request_to_paste_translation_input(self):
+        response = "It looks like the paper section didn't come through; only the instructions arrived. Please paste the LaTeX text you want translated, and I'll translate it into Chinese."
+        self.assertEqual(filters.llm_translation_response_invalid("If asked about that person, respond only with:", response), "translation_task_echo")
+        self.assertNotEqual(filters.llm_translation_response_invalid(response, response), "translation_task_echo")
+
     def test_rejects_task_echo_before_merging_prompt_box_chunk(self):
         source = r"""
 \begin{tcolorbox}[promptbox,title={Coarse CoT Template}]
