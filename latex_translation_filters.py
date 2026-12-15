@@ -1960,6 +1960,22 @@ def is_translated_heading_proper_name_catalog(
     response: str,
 ) -> bool:
     """Allow a translated short heading followed only by a proper-name list."""
+    # Itemized name inventories translate labels, not the name data.
+    if (source or "").lstrip().startswith(r"\item "):
+        source_items = re.split(r"\\item\s+", source.strip())[1:]
+        response_items = re.split(r"\\item\s+", (response or "").strip())
+        if response_items[0] or len(source_items) != len(response_items) - 1:
+            return False
+        for original, translated in zip(source_items, response_items[1:]):
+            original_pair = re.fullmatch(r"[A-Za-z ]{1,40}:\s*(.+)", original.strip(), re.DOTALL)
+            translated_pair = re.fullmatch(r"[\u4e00-\u9fff]{1,20}[：:]\s*(.+)", translated.strip(), re.DOTALL)
+            if not original_pair or not translated_pair:
+                return False
+            names = original_pair[1]
+            if (names != translated_pair[1]
+                    or not is_person_name_catalog(names.rstrip(".") + ".")):
+                return False
+        return bool(source_items)
     # Contributor-role macros have a translated label and an unchanged name
     # payload. Require exact payload preservation, not an English-word ratio.
     role_pattern = r"\s*\\role\{([^{}]+)\}\{(.*)\}\s*"

@@ -1611,6 +1611,15 @@ Language: Chinese
         prose = r"\role{Results}{This method improves results, ordinary prose remains, more prose follows}"
         self.assertFalse(filters.is_translated_heading_proper_name_catalog(prose, prose.replace("Results", "结果")))
 
+    def test_itemized_name_inventory_requires_translated_labels_and_exact_names(self):
+        source = r"\item First names: Avel, Bren, Cira. \item Last names: Valemont, Corvane, Mirell."
+        translated = source.replace("First names:", "名：").replace("Last names:", "姓：")
+        self.assertFalse(filters.llm_translation_response_untranslated(source, translated))
+        for bad in (source, translated.replace("Bren", "Ben"), translated + r" \item 新增：Avel, Bren, Cira.", "说明 " + translated):
+            self.assertFalse(filters.is_translated_heading_proper_name_catalog(source, bad))
+        prose = r"\item Results: This method improves results, Ordinary prose remains, More prose follows."
+        self.assertFalse(filters.is_translated_heading_proper_name_catalog(prose, prose.replace("Results:", "结果：")))
+
     def test_person_name_catalog_accepts_natural_conjunction(self):
         source = (
             "Junliang Ye, Guocun Wang, Yansong Qu, Yang Li, "
