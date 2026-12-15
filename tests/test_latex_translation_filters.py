@@ -1429,6 +1429,14 @@ Language: Chinese
             self.assertFalse(filters.is_latex_configuration_command_fragment(bad))
         self.assertTrue(filters.llm_translation_response_untranslated(value, ""))
 
+    def test_tcolorbox_definition_preserves_configuration_only(self):
+        value = r"\newtcolorbox{navigationprompt}{breakable,colback=promptblue!2!white,boxrule=.55pt,fontupper={\linespread{0.96}\small},before upper={\raggedright}}"
+        self.assertTrue(filters.is_latex_configuration_command_fragment(value))
+        self.assertFalse(filters.llm_translation_response_untranslated(value, value))
+        self.assertTrue(filters.llm_translation_response_untranslated(value, ""))
+        for bad in (value + " This paragraph explains navigation.", value[:-1], r"\newtcolorbox{test}{This is ordinary prose}"):
+            self.assertFalse(filters.is_latex_configuration_command_fragment(bad))
+
     def test_colorlet_sequences_are_configuration_not_prose(self):
         value = r"\colorlet{accRankFirst}{accModelBlue!24!white} \colorlet{accRankSecond}{accModelBlue!12!white}"
         self.assertTrue(filters.is_latex_configuration_command_fragment(value))

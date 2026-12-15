@@ -1773,6 +1773,12 @@ def is_latex_configuration_command_fragment(text: str) -> bool:
     # Counter assignments take two arguments, unlike key/value configuration.
     # A complete sequence may share one splitter chunk; visible prose must
     # remain outside this grammar.
+    box = re.match(r"\\(?:newtcolorbox|renewtcolorbox)\{[A-Za-z@][A-Za-z0-9@_-]*\}\s*\{", value)
+    if box:
+        opening = box.end() - 1
+        closing = _matching_unescaped_brace(value, opening)
+        return (closing == len(value) - 1
+                and is_latex_key_value_option_list(value[opening + 1:closing]))
     if re.fullmatch(
         r"(?:\s*\\(?:setcounter|addtocounter)\s*\{[A-Za-z@]+\}\s*\{[+-]?\d+\}\s*)+",
         value,
