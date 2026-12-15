@@ -281,7 +281,7 @@ PATCH_CATALOG: Dict[str, Dict[str, object]] = {
             "repair_terminal_translation_residual_lines",
             "protect_split_citation_payloads",
             "protect_short_citation_name_catalogs",
-            "allow_translated_prefix_name_catalogs",
+            "allow_translated_prefix_name_catalogs",  # Includes short translated labels with exact email lists.
             "detect_short_exact_english_echo",
             "normalize_citation_identity",
             "protect_translation_artifacts",

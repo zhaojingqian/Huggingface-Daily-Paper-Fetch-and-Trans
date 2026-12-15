@@ -1625,6 +1625,14 @@ Language: Chinese
         prose = r"\item Results: This method improves results, Ordinary prose remains, More prose follows."
         self.assertFalse(filters.is_translated_heading_proper_name_catalog(prose, prose.replace("Results:", "结果：")))
 
+    def test_translated_contact_prefix_preserves_email_identifiers(self):
+        source = r"Technical details: \underline{author@example.org},~\underline{editor@example.net}"
+        translated = source.replace("Technical details:", "技术细节：")
+        self.assertFalse(filters.llm_translation_response_untranslated(source, translated))
+        for bad in (source, translated.replace("技术细节：", ""), translated.replace("author@", "other@"), translated + " This prose remains untranslated."):
+            self.assertFalse(filters.is_translated_prefix_proper_name_catalog(source, bad))
+        self.assertFalse(filters.is_translated_prefix_proper_name_catalog(source + " Please describe the experiments.", translated))
+
     def test_person_name_catalog_accepts_natural_conjunction(self):
         source = (
             "Junliang Ye, Guocun Wang, Yansong Qu, Yang Li, "

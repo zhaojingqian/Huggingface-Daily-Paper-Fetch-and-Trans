@@ -2128,7 +2128,15 @@ def is_translated_prefix_proper_name_catalog(
     source: str,
     response: str,
 ) -> bool:
-    """Allow translated short prose followed only by cited proper names."""
+    """Allow translated prose followed only by unchanged identifiers or names."""
+    addresses = _EMAIL_ADDRESS_RE.findall(source or "")
+    if addresses and addresses == _EMAIL_ADDRESS_RE.findall(response or ""):
+        source_label = _natural_language_probe(_EMAIL_ADDRESS_RE.sub(" ", source or ""))
+        label = _natural_language_probe(_EMAIL_ADDRESS_RE.sub(" ", response or ""))
+        if (re.fullmatch(r"\s*[A-Za-z ]{1,40}:\s*[,;\s]*", source_label)
+                and len(re.findall(r"[\u4e00-\u9fff]", label)) >= 2
+                and not re.search(r"[A-Za-z]", label)):
+            return True
     if len(CITATION_COMMAND_RE.findall(source or "")) < 3:
         return False
     if len(re.findall(r"[\u4e00-\u9fff]", response or "")) < 4:
