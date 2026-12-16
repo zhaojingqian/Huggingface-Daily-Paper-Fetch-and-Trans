@@ -1429,6 +1429,15 @@ Language: Chinese
             self.assertFalse(filters.is_latex_configuration_command_fragment(bad))
         self.assertTrue(filters.llm_translation_response_untranslated(value, ""))
 
+    def test_detached_python_assignments_remain_code(self):
+        code = "good_indexed, bad_indexed = xr.DataArray([None]), xr.DataArray([None])"
+        self.assertTrue(filters.is_structural_command_data_fragment(code))
+        self.assertFalse(filters.llm_translation_response_untranslated(code, code))
+        for prose in (code + "\nThis paragraph explains the result.", "x = result", "The value x = object is useful."):
+            self.assertFalse(filters._is_code_like_environment_fragment(prose))
+        indexed = "good_indexed.loc[{'dim_0': 0}] = set()\nbad_indexed.loc[{'dim_0': 0}] = HasValues()\n# correct"
+        self.assertTrue(filters.is_structural_command_data_fragment(indexed))
+
     def test_tcolorbox_definition_preserves_configuration_only(self):
         value = r"\newtcolorbox{navigationprompt}{breakable,colback=promptblue!2!white,boxrule=.55pt,fontupper={\linespread{0.96}\small},before upper={\raggedright}}"
         self.assertTrue(filters.is_latex_configuration_command_fragment(value))

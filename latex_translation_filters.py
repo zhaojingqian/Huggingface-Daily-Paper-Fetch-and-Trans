@@ -7,6 +7,7 @@ checks, and fallback restoration. Keeping the policy here prevents future fixes
 from being hard-coded in only one of those paths.
 """
 
+import ast
 import difflib
 import os
 import re
@@ -2950,6 +2951,18 @@ def _is_code_like_environment_fragment(value: str) -> bool:
     has_environment = bool(re.search(r"\\begin\{[A-Za-z][^{}]*\}", probe))
     if len(probe) > 2400:
         return False
+    # Splitters may detach complete assignment statements from code boxes.
+    # Parse Python without executing it; only assignments with an actual
+    # call/attribute/subscript are code, not arbitrary name-like prose.
+    if "=" in probe and not has_environment:
+        try:
+            statements = ast.parse(probe.strip()).body
+        except (SyntaxError, ValueError):
+            statements = []
+        if (statements and all(isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign)) for node in statements)
+                and any(isinstance(node, (ast.Call, ast.Attribute, ast.Subscript))
+                        for statement in statements for node in ast.walk(statement))):
+            return True
     if (re.match(r"\s*(?:import\s+[A-Za-z_]\w*|from\s+[\w.]+\s+import\b)", probe)
             and re.search(r"\b[A-Za-z_]\w*\s*=\s*[A-Za-z_]\w*\.", probe)):
         return True

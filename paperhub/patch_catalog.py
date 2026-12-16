@@ -340,7 +340,7 @@ PATCH_CATALOG: Dict[str, Dict[str, object]] = {
             "exclude_lemma_reference_payload_from_language_probe",
             "measure_translated_prefix_after_exact_person_list_match",
             "protect_inline_source_directives",
-            "protect_code_like_environment_fragments",
+            "protect_code_like_environment_fragments",  # Includes AST-validated detached Python assignments.
             "protect_structural_input_commands",
             "protect_marked_acronym_expansions",
             "aggregate_layout_option_lists",
