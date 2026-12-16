@@ -2628,6 +2628,17 @@ Language: Chinese
         self.assertIn(r"\textit{斜体}", fixed)
         self.assertIn(r"\texbfCustom{keep}", fixed)
 
+    def test_split_defined_macro_is_rejoined_conservatively(self):
+        source = r"\appendix\subsectionentry{A.2}{app:data}{中文标题}"
+        expected = r"\appendixsubsectionentry{A.2}{app:data}{中文标题}"
+        owned = {"appendixsubsectionentry"}
+        self.assertEqual(filters.repair_common_text_command_typos(source, owned), (expected, 1))
+        self.assertEqual(filters.repair_common_text_command_typos(expected, owned), (expected, 0))
+        self.assertEqual(filters.repair_common_text_command_typos(source), (source, 0))
+        self.assertEqual(filters.repair_common_text_command_typos(source, owned | {"subsectionentry"}), (source, 0))
+        inline = "普通正文 " + source
+        self.assertEqual(filters.repair_common_text_command_typos(inline, owned), (inline, 0))
+
     def test_malformed_proof_heading_command_is_repaired(self):
         fixed, count = filters.repair_malformed_proof_headings(
             r"\begin{proof}[\proof of \ref{lem:x}]正文\end{proof}"

@@ -4984,6 +4984,22 @@ def repair_common_text_command_typos(
         return r"\text" + match.group("suffix")
 
     result = COMMON_TEXT_COMMAND_TYPO_RE.sub(replace, text or "")
+    # A splitter may detach a command suffix and the model then adds an
+    # escape to it. Only rejoin a line-leading invocation when the complete
+    # custom macro is defined and the detached suffix is not locally defined.
+    def rejoin(match):
+        nonlocal total
+        prefix, suffix = match.group(2), match.group(3)
+        if prefix + suffix not in defined or suffix in defined:
+            return match.group(0)
+        total += 1
+        return match.group(1) + "\\" + prefix + suffix
+
+    result = re.sub(
+        r"(?m)^([ \t]*)\\([A-Za-z@]+)\\([A-Za-z@]+)(?=\{)",
+        rejoin,
+        result,
+    )
     # A stray escape before the literal abbreviation creates an undefined
     # command, not a macro invocation. Preserve an explicitly owned \e.
     if "e" not in defined:
