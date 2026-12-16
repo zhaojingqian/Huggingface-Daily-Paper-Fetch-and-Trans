@@ -1113,6 +1113,8 @@ def llm_translation_response_invalid(source: str, response: str) -> str:
     """
     source_value = extract_translation_fragment(source)
     value = response or ""
+    if Counter(_python_output_comments(source_value)) != Counter(_python_output_comments(value)):
+        return "protected_source_data_modified"
     # URLs are literal payloads, unlike href's visible translated caption.
     # Validate before the prose probe hides URL commands and their arguments.
     url_payload = re.compile(r"\\(?:url|nolinkurl|href)\s*\{([^{}]*)\}")
@@ -2048,9 +2050,29 @@ def is_translated_heading_proper_name_catalog(
     return name_like / len(tokens) >= 0.8
 
 
+def _python_output_comments(text: str) -> List[str]:
+    """Identify complete Python expression/output examples, never execute them."""
+    result = []
+    for line in (text or "").splitlines():
+        stripped = line.strip()
+        if not stripped.startswith("#") or stripped.count("=>") != 1 or len(line) > 1000:
+            continue
+        try:
+            expressions = [ast.parse(part.strip(), mode="eval")
+                           for part in stripped[1:].split("=>")]
+        except (SyntaxError, ValueError):
+            continue
+        if all(any(isinstance(node, (ast.Call, ast.Attribute, ast.Subscript))
+                   for node in ast.walk(expression)) for expression in expressions):
+            result.append(stripped)
+    return result
+
+
 def _natural_language_probe(text: str) -> str:
     """Remove non-prose LaTeX payloads before language-ratio decisions."""
     value = extract_translation_fragment(text)
+    code_comments = set(_python_output_comments(value))
+    value = "\n".join(line for line in value.splitlines() if line.strip() not in code_comments)
     # A detached author list and its prose footnote have different semantics.
     # Measure the footnote, not the unchanged proper names preceding it.
     footnote = re.search(r"\\footnote(?:text)?\b", value)
@@ -3376,6 +3398,12 @@ def llm_translation_response_untranslated(source: str, response: str) -> bool:
     if llm_translation_response_failed(response):
         return True
     raw_source = extract_translation_fragment(source)
+    if _python_output_comments(raw_source):
+        source_labels = re.sub(r"(?m)^\s*#\s*", "", _natural_language_probe(raw_source))
+        response_labels = re.sub(r"(?m)^\s*#\s*", "", _natural_language_probe(response or ""))
+        if re.search(r"[A-Za-z]", source_labels) and not re.search(r"[\u4e00-\u9fff]", response_labels):
+            return True
+        return llm_translation_response_untranslated(source_labels, response_labels) if source_labels.strip() else False
     if is_translation_exempt_fragment(raw_source):
         return False
     # Table labels have independent language ratios. Other cells' benchmark

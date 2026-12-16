@@ -1429,6 +1429,15 @@ Language: Chinese
             self.assertFalse(filters.is_latex_configuration_command_fragment(bad))
         self.assertTrue(filters.llm_translation_response_untranslated(value, ""))
 
+    def test_python_output_comments_preserve_data_and_translate_labels(self):
+        source = "# correct\n# good_indexed.values => array([set()], dtype=object)\n# incorrect\n# bad_indexed.values => array([array(5)], dtype=object)"
+        translated = source.replace("incorrect", "错误").replace("correct", "正确")
+        self.assertFalse(filters.llm_translation_response_untranslated(source, translated))
+        self.assertTrue(filters.llm_translation_response_untranslated(source, source))
+        self.assertEqual(filters.llm_translation_response_invalid(source, translated.replace("array(5)", "array(6)")), "protected_source_data_modified")
+        prose = "# This method works => the results improve"
+        self.assertIn("results improve", filters._natural_language_probe(prose))
+
     def test_detached_python_assignments_remain_code(self):
         code = "good_indexed, bad_indexed = xr.DataArray([None]), xr.DataArray([None])"
         self.assertTrue(filters.is_structural_command_data_fragment(code))
