@@ -27,7 +27,7 @@ except ImportError:
     )
 
 SPLITTER_CACHE_VERSION = (
-    "paper-trans-splitter-2026-10-02-v74-source-boundaries"
+    "paper-trans-splitter-2026-12-16-v75-declared-listings"
 )
 
 
@@ -186,8 +186,8 @@ def _patch_latex_translation_splitter():
     )
     _rough_text = _ltf.latex_prose_text
 
-    def _env_is_tracked(env: str | None) -> bool:
-        return env == "center" or _ltf.is_tracked_env(env)
+    def _env_is_tracked(env: str | None, listing_envs=()) -> bool:
+        return env in listing_envs or env == "center" or _ltf.is_tracked_env(env)
 
     def _text_has_translatable_prose(text: str, min_letters=32, min_words=5) -> bool:
         stripped = text.strip()
@@ -333,17 +333,18 @@ def _patch_latex_translation_splitter():
                 break
         return env_stack
 
-    def _update_env_stack(text: str, env_stack):
+    def _update_env_stack(text: str, env_stack, listing_envs):
         for line in text.splitlines(keepends=True) or [text]:
             env_stack = _promote_semantic_frame(line, env_stack)
             events = _re.finditer(r"\\(begin|end)\{([^}]+)\}", line)
             for event in events:
                 action, env = event.groups()
-                if not _env_is_tracked(env):
+                if not _env_is_tracked(env, listing_envs):
                     continue
                 if action == "begin":
                     semantic_source_data = (
-                        _ltf.is_semantic_source_data_opening(env, line)
+                        env in listing_envs
+                        or _ltf.is_semantic_source_data_opening(env, line)
                         or _ltf.is_semantic_source_data_content(env, line)
                     )
                     env_stack.append((env, semantic_source_data))
@@ -388,12 +389,12 @@ def _patch_latex_translation_splitter():
             if r"\begin{document}" in line:
                 _append(nodes, line, True)
                 state["in_document"] = True
-                state["env_stack"] = _update_env_stack(line, state["env_stack"])
+                state["env_stack"] = _update_env_stack(line, state["env_stack"], state["listing_envs"])
                 continue
             if r"\end{document}" in line:
                 _append(nodes, line, True)
                 state["in_document"] = False
-                state["env_stack"] = _update_env_stack(line, state["env_stack"])
+                state["env_stack"] = _update_env_stack(line, state["env_stack"], state["listing_envs"])
                 continue
 
             state["env_stack"] = _promote_semantic_frame(
@@ -424,7 +425,7 @@ def _patch_latex_translation_splitter():
             )
             begins = _re.findall(r"\\begin\{([^}]+)\}", line)
             ends = _re.findall(r"\\end\{([^}]+)\}", line)
-            structural_line = any(_env_is_tracked(env) for env in begins + ends)
+            structural_line = any(_env_is_tracked(env, state["listing_envs"]) for env in begins + ends)
 
             # Review annotations combine a command-owned name list with a
             # visible natural-language action. Split that one typed boundary
@@ -457,7 +458,7 @@ def _patch_latex_translation_splitter():
                         _append(nodes, part, False, merge=False)
                 else:
                     _append(nodes, tail, True, merge=False)
-                state["env_stack"] = _update_env_stack(line, state["env_stack"])
+                state["env_stack"] = _update_env_stack(line, state["env_stack"], state["listing_envs"])
                 continue
 
             if (
@@ -497,7 +498,7 @@ def _patch_latex_translation_splitter():
                 else:
                     _append(nodes, line, preserve=True)
 
-            state["env_stack"] = _update_env_stack(line, state["env_stack"])
+            state["env_stack"] = _update_env_stack(line, state["env_stack"], state["listing_envs"])
         return nodes
 
     def _recompute_ranges(nodes):
@@ -594,10 +595,11 @@ def _patch_latex_translation_splitter():
         transform_after_merge = sum(1 for node in finalized if not node.preserve)
         return finalized, demoted, transform_before_merge - transform_after_merge
 
-    def _rescue_short_top_level_prose(nodes):
+    def _rescue_short_top_level_prose(nodes, listing_envs):
         """Promote short prose lines stranded in preserved math-adjacent nodes."""
         rescued = []
         state = {
+            "listing_envs": listing_envs,
             "in_document": False,
             "env_stack": [],
             "inline_source_data": {},
@@ -653,6 +655,7 @@ def _patch_latex_translation_splitter():
                 state["env_stack"] = _update_env_stack(
                     line,
                     state["env_stack"],
+                    state["listing_envs"],
                 )
                 if r"\end{document}" in line:
                     state["in_document"] = False
@@ -665,6 +668,7 @@ def _patch_latex_translation_splitter():
 
         expanded = []
         state = {
+            "listing_envs": _ltf.discover_tcb_listing_envs(txt),
             "in_document": False,
             "env_stack": [],
             "inline_source_data": {},
@@ -682,7 +686,7 @@ def _patch_latex_translation_splitter():
                     merge=False,
                 )
 
-        expanded, rescued_short = _rescue_short_top_level_prose(expanded)
+        expanded, rescued_short = _rescue_short_top_level_prose(expanded, state["listing_envs"])
         structural_units = []
         for node in expanded:
             if node.preserve:

@@ -341,6 +341,7 @@ PATCH_CATALOG: Dict[str, Dict[str, object]] = {
             "measure_translated_prefix_after_exact_person_list_match",
             "protect_inline_source_directives",
             "protect_code_like_environment_fragments",  # AST assignments; output-comment payloads stay exact while labels translate.
+            "preserve_document_declared_listing_environments",
             "protect_structural_input_commands",
             "protect_marked_acronym_expansions",
             "aggregate_layout_option_lists",
