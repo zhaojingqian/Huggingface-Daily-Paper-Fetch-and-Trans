@@ -78,7 +78,7 @@ PATCH_CATALOG: Dict[str, Dict[str, object]] = {
             "protect_tex_quoted_literals",
             "protect_tikz_drawing_fragments",
             "protect_tikz_style_definitions",
-            "protect_single_line_prompt_source_data",
+            "protect_single_line_prompt_source_data",  # Includes strict bare JSON/XML-only output directives.
         ),
         "source": "full_translate_driver.py / logs/pdf_errors",
         "strategy": "retry_translation",

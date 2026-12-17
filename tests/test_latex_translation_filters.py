@@ -461,6 +461,19 @@ class LatexTranslationFiltersTest(unittest.TestCase):
         self.assertTrue(filters.is_structural_command_data_fragment(row))
         self.assertFalse(filters.llm_translation_response_untranslated(row, row))
 
+    def test_bare_structured_output_directive_is_source_data(self):
+        directive = "Return ONLY a JSON object and nothing else, with your reasoning first:"
+        self.assertTrue(filters.is_inline_prompt_source_data_block(directive))
+        self.assertTrue(filters.inline_prompt_source_data_line_protected(directive)[0])
+        self.assertFalse(filters.llm_translation_response_untranslated(directive, directive))
+        for prose in (
+            "We return only a JSON object and nothing else in this experiment.",
+            "Return only a JSON object when evaluating the parser.",
+            "The model returns only JSON and nothing else.",
+        ):
+            with self.subTest(prose=prose):
+                self.assertFalse(filters.is_inline_prompt_source_data_block(prose))
+
     def test_image_output_instruction_is_source_data(self):
         instruction = (
             "Please output only the text content from the image without any "

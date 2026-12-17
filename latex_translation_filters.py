@@ -1356,7 +1356,9 @@ SINGLE_LINE_OUTPUT_INSTRUCTION_RE = re.compile(
     r"(?:return|output|respond\s+with)\b"
     r"(?=.*\b(?:only|corrected)\b)"
     r"(?=.*\b(?:code|json|xml)\b)"
-    r"(?=.*(?:\\[A-Za-z@]*fence\{|fenced\s+(?:code|json)|code\s+block))"
+    r"(?=.*(?:\\[A-Za-z@]*fence\{|fenced\s+(?:code|json)|code\s+block|"
+    r"\b(?:json\s+object|xml\s+document)\s+and\s+nothing\s+else"
+    r"(?:\s*[,.:]|\s*$)))"
 )
 SINGLE_LINE_FORMAT_DIRECTIVE_RE = re.compile(
     r"(?i)^\s*(?:\\item(?:\[[^\]]*\])?\s*)?(?:"
