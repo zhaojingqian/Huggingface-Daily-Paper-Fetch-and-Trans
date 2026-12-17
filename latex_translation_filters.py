@@ -4359,10 +4359,18 @@ def remove_unmatched_environment_endings(
     allowed = set(environments)
     depths = {name: 0 for name in allowed}
     removals = []
-    pattern = re.compile(r"\\(?P<kind>begin|end)\{(?P<name>[^{}]+)\}")
+    group_depth = 0
+    # Macro definitions and patch/search arguments contain literal environment
+    # tokens. They are not document-level openings/closings to balance.
+    pattern = re.compile(r"\\(?P<kind>begin|end)\{(?P<name>[^{}]+)\}|\\[{}%]|%[^\n]*|[{}]")
     for match in pattern.finditer(source):
+        token = match.group(0)
+        if token == "{":
+            group_depth += 1
+        elif token == "}":
+            group_depth = max(0, group_depth - 1)
         name = match.group("name")
-        if name not in allowed:
+        if group_depth or name not in allowed:
             continue
         if match.group("kind") == "begin":
             depths[name] += 1

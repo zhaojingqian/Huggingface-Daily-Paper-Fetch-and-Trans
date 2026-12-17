@@ -3159,6 +3159,17 @@ Language: Chinese
         self.assertEqual(fixed.count(r"\begin{tcolorbox}"), 2)
         self.assertEqual(fixed.count(r"\end{tcolorbox}"), 2)
 
+    def test_unmatched_end_cleanup_preserves_macro_arguments(self):
+        prefix = (
+            r"\patchcmd{\mymaketitle}{\end{tcolorbox}}{\logorow\end{tcolorbox}}{}{\PatchFailed}"
+            "\n" + r"\newcommand{\closebox}{\end{tcolorbox}}"
+            "\n% \\begin{tcolorbox}\n"
+        )
+        source = prefix + r"\begin{tcolorbox}正文\end{tcolorbox}\end{tcolorbox}"
+        expected = prefix + r"\begin{tcolorbox}正文\end{tcolorbox}"
+        self.assertEqual(filters.remove_unmatched_environment_endings(source), (expected, 1))
+        self.assertEqual(filters.remove_unmatched_environment_endings(expected), (expected, 0))
+
     def test_normalizes_tikz_matrix_node_linebreak(self):
         text = (
             r"\matrix [matrix of nodes] at (current bounding box.north east) {"

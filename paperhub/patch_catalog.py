@@ -131,7 +131,7 @@ PATCH_CATALOG: Dict[str, Dict[str, object]] = {
         "note": "XeLaTeX 生成带真实错误的 PDF 时，清理中间文件并用 LuaLaTeX 兼容重编译。",
     },
     "compile.unmatched_environment": {
-        "patches": ("remove_unmatched_environment_ending",),
+        "patches": ("remove_unmatched_environment_ending",),  # document level only; preserve macro arguments
         "source": "latex_translation_filters.py / full_translate_driver.py",
         "strategy": "reuse_translation",
         "note": "使用环境栈删除无匹配 begin 的 tcolorbox 结束标签。",
