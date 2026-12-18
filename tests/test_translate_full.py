@@ -425,6 +425,28 @@ class TranslateFullCommandTest(unittest.TestCase):
 
         self.assertIn("return process.returncode == 0", source)
 
+    def test_merge_preserves_binary_inputs_but_expands_tex(self):
+        from paperhub import latex_runtime
+        import importlib
+        from types import SimpleNamespace
+        toolbox = SimpleNamespace(
+            merge_tex_files_=mock.Mock(), rm_comments=lambda text: text,
+            find_tex_file_ignore_case=lambda path: path if os.path.isfile(path) else None,
+        )
+        with mock.patch.object(importlib.util, "find_spec", return_value=True), \
+             mock.patch.object(importlib, "import_module", return_value=toolbox):
+            self.assertTrue(latex_runtime.install_gpt_academic_patches())
+        with tempfile.TemporaryDirectory() as tmp:
+            with open(os.path.join(tmp, "font.ttf"), "wb") as handle:
+                handle.write(b"\x00\x01\x00\x00font-data")
+            with open(os.path.join(tmp, "body.tex"), "w", encoding="utf-8") as handle:
+                handle.write("Ordinary paper prose.")
+            source = r"\iffalse\input{font.ttf}\fi\input{body.tex}"
+            expected = r"\iffalse\input{font.ttf}\fiOrdinary paper prose."
+            merged = toolbox.merge_tex_files_(tmp, source, "translate_zh")
+            self.assertEqual(merged, expected)
+            self.assertEqual(toolbox.merge_tex_files_(tmp, merged, "translate_zh"), expected)
+
     def test_compile_timeout_unwinds_instead_of_repeating(self):
         from paperhub import latex_runtime
         import importlib

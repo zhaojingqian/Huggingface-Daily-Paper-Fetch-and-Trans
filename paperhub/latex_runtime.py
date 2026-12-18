@@ -169,8 +169,14 @@ def install_gpt_academic_patches() -> bool:
             resolved = toolbox.find_tex_file_ignore_case(path)
             if resolved:
                 try:
-                    with open(resolved, "r", encoding="utf-8", errors="replace") as handle:
-                        content = handle.read()
+                    with open(resolved, "rb") as handle:
+                        payload = handle.read()
+                    # Binary assets can occur in inactive TeX branches. Keep
+                    # the include intact; decoding them corrupts merged text
+                    # even when TeX would never execute the original input.
+                    if b"\x00" in payload:
+                        continue
+                    content = payload.decode("utf-8", errors="replace")
                 except Exception:
                     content = "\n\nWarning from GPT-Academic: LaTex source file is missing!\n\n"
                 if _ltf.requires_runtime_tex_scope(content, main_file[:match.start()]):
