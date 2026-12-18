@@ -3046,6 +3046,22 @@ Language: Chinese
             fixed.index(r"\input{preamble}"),
         )
 
+    def test_preamble_snippet_stays_outside_primitive_conditionals(self):
+        snippet = r"\providecommand{\faGlobe}{G}"
+        for branch in (
+            "\\iffalse\n\\input{font.ttf}\n\\fi\n",
+            "\\ifdefined\\flag\n\\iftrue\n\\input{font.ttf}\n\\fi\n\\fi\n",
+        ):
+            source = "\\documentclass{article}\n" + branch + "\\begin{document}\n"
+            fixed, changed = filters.insert_latex_preamble_snippet(source, snippet, ("input",))
+            self.assertTrue(changed)
+            self.assertLess(fixed.index(snippet), fixed.index(branch))
+            self.assertEqual(filters.insert_latex_preamble_snippet(fixed, snippet, ("input",)), (fixed, False))
+        prefix = "\\documentclass{article}\n\\iffalse\nignored\n\\fi\n% \\iffalse\n"
+        source = prefix + "\\input{preamble}\n\\begin{document}\n"
+        fixed, _ = filters.insert_latex_preamble_snippet(source, snippet, ("input",))
+        self.assertEqual(fixed, prefix + snippet + "\n\\input{preamble}\n\\begin{document}\n")
+
     def test_preamble_snippet_precedes_local_input(self):
         text = (
             r"\documentclass{article}" "\n"

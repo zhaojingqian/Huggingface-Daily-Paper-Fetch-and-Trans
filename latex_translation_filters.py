@@ -3984,6 +3984,13 @@ def _safe_top_level_line_start(text: str, position: int) -> int:
     safe_line_start = 0
     index = 0
     in_comment = False
+    conditional_depth = 0
+    conditional_starts = {
+        "if", "ifcat", "ifnum", "ifdim", "ifodd", "ifvmode", "ifhmode",
+        "ifmmode", "ifinner", "ifvoid", "ifhbox", "ifvbox", "ifx",
+        "ifeof", "iftrue", "iffalse", "ifcase", "ifdefined", "ifcsname",
+        "iffontchar",
+    }
 
     while index < limit:
         char = source[index]
@@ -3991,7 +3998,7 @@ def _safe_top_level_line_start(text: str, position: int) -> int:
             index += 1
             line_start = index
             in_comment = False
-            if brace_depth == 0 and bracket_depth == 0:
+            if brace_depth == 0 and bracket_depth == 0 and conditional_depth == 0:
                 safe_line_start = line_start
             continue
         if in_comment:
@@ -4002,6 +4009,16 @@ def _safe_top_level_line_start(text: str, position: int) -> int:
             index += 1
             continue
         if char == "\\":
+            command = re.match(r"\\([A-Za-z@]+)", source[index:])
+            if command:
+                name = command.group(1)
+                if not brace_depth and not bracket_depth:
+                    if name in conditional_starts:
+                        conditional_depth += 1
+                    elif name == "fi" and conditional_depth:
+                        conditional_depth -= 1
+                index += len(command.group(0))
+                continue
             # A control symbol such as ``\{`` does not open a TeX group.
             index += 2
             continue
@@ -4027,7 +4044,7 @@ def _safe_top_level_line_start(text: str, position: int) -> int:
             bracket_depth -= 1
         index += 1
 
-    return safe_line_start if (brace_depth or bracket_depth) else line_start
+    return safe_line_start if (brace_depth or bracket_depth or conditional_depth) else line_start
 
 
 def insert_latex_preamble_snippet(
@@ -4038,9 +4055,9 @@ def insert_latex_preamble_snippet(
     """Insert a snippet at a top-level preamble boundary.
 
     The earliest command marker still determines ordering, but a marker nested
-    in a macro argument is mapped back to the top-level line that owns that
-    argument.  This prevents fallback definitions from becoming accidentally
-    local while retaining the previous "before first use" behavior.
+    in a macro argument or primitive conditional is mapped back to its outer
+    top-level line. This keeps fallbacks out of local or inactive branches
+    while retaining the previous "before first use" behavior.
     """
     snippet = insertion.strip()
     if not snippet or snippet in text:
