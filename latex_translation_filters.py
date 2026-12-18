@@ -3950,11 +3950,18 @@ def _safe_top_level_line_start(text: str, position: int) -> int:
     # \newenvironment{name}[1]\n{opening}\n{closing} is one definition.
     definition = re.compile(
         r"\\(?:newenvironment|renewenvironment|newcommand|renewcommand|"
-        r"providecommand|DeclareRobustCommand)\*?"
+        r"providecommand|DeclareRobustCommand|"
+        r"(?:New|Renew|Provide|Declare)DocumentCommand)\*?"
     )
     for match in definition.finditer(source, 0, limit):
         cursor = match.end()
         groups = 3 if "environment" in match.group() else 2
+        if "DocumentCommand" in match.group():
+            groups = 3
+            bare_name = re.match(r"\s*\\[A-Za-z@]+", source[cursor:])
+            if bare_name:
+                cursor += bare_name.end()
+                groups = 2
         for _ in range(groups):
             while cursor < len(source):
                 if source[cursor].isspace():
@@ -4467,11 +4474,12 @@ def _relocate_unsafe_tagged_preamble_fallbacks(text: str) -> Tuple[str, int]:
     matches = list(_TAGGED_PROVIDECOMMAND_FALLBACK_RE.finditer(source))
     for match in reversed(matches):
         line_start = source.rfind("\n", 0, match.start()) + 1
-        safe_start = _safe_top_level_line_start(source, match.start())
+        without_block = source[:match.start()] + source[match.end():]
+        safe_start = _safe_top_level_line_start(without_block, match.start())
         if safe_start == line_start:
             continue
         block = match.group("block").rstrip("\r\n")
-        source = source[:match.start()] + source[match.end():]
+        source = without_block
         source = source[:safe_start] + block + "\n" + source[safe_start:]
         moved += 1
     return source, moved

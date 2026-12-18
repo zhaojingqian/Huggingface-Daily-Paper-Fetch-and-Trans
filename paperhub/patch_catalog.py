@@ -173,7 +173,7 @@ PATCH_CATALOG: Dict[str, Dict[str, object]] = {
         "patches": (
             "patch_xelatex_compatibility_fallbacks",
             "patch_aaai_xelatex_affiliations",
-            "patch_fontawesome_legacy_aliases",  # Preamble insertion stays outside primitive conditional branches.
+            "patch_fontawesome_legacy_aliases",  # Preamble insertion respects conditionals and atomic xparse declarations.
             "inspect_input_tex_siblings_for_fallbacks",
             "patch_spurious_cjk_command_escapes",
             "patch_missing_math_aliases",

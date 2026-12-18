@@ -3062,6 +3062,22 @@ Language: Chinese
         fixed, _ = filters.insert_latex_preamble_snippet(source, snippet, ("input",))
         self.assertEqual(fixed, prefix + snippet + "\n\\input{preamble}\n\\begin{document}\n")
 
+    def test_xparse_definition_arguments_remain_atomic(self):
+        block = "% paper-trans fallback for missing booktabs package\n" + r"\providecommand{\midrule}{\hline}" + "\n"
+        for name in (r"\Rows", r"{\Rows}"):
+            declaration = r"\NewDocumentCommand " + name + " { m m m }\n"
+            body = "  {\n    \\midrule #1 #2 #3\n  }\n"
+            prefix = "\\documentclass{article}\n"
+            source = prefix + declaration + body + "\\begin{document}\n"
+            fixed, changed = filters.insert_latex_preamble_snippet(source, block, ("midrule",))
+            self.assertTrue(changed)
+            self.assertLess(fixed.index(block), fixed.index(declaration))
+            broken = prefix + declaration + block + body + "\\begin{document}\n"
+            restored, count = filters._relocate_unsafe_tagged_preamble_fallbacks(broken)
+            self.assertEqual(count, 1)
+            self.assertEqual(restored, prefix + block + declaration + body + "\\begin{document}\n")
+            self.assertEqual(filters._relocate_unsafe_tagged_preamble_fallbacks(restored), (restored, 0))
+
     def test_preamble_snippet_precedes_local_input(self):
         text = (
             r"\documentclass{article}" "\n"
